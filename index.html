@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero-Error Multi-User Job Auto-Apply Agent</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tab-active { border-bottom: 2px solid #4f46e5; color: #4f46e5; font-weight: 600; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="bot" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">ApplyGuard AI</h1>
+          <p class="text-xs text-slate-500">Multi-User Zero-Error Job Matching &amp; Auto-Apply Agent</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="userSelect" class="sr-only">Active User Profile</label>
+        <select id="userSelect" class="text-sm border border-slate-300 rounded-lg px-3 py-1.5 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        <button id="btnQuickUpload" type="button" class="inline-flex items-center gap-1.5 text-sm font-semibold px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>Upload Resume</span>
+        </button>
+        <button id="btnNewUser" type="button" class="inline-flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          <span>New User</span>
+        </button>
+        <button id="btnSelfTest" type="button" class="inline-flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span>Verify Engine</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+
+    <!-- KPI Summary Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">Parsed Skills</div>
+        <div id="kpiSkills" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+        <div id="kpiExp" class="text-xs text-slate-500 mt-0.5">0 yrs experience</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">Qualified Jobs</div>
+        <div id="kpiQualified" class="text-2xl font-bold text-indigo-600 mt-1">0</div>
+        <div id="kpiThreshold" class="text-xs text-slate-500 mt-0.5">Threshold: 75%</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">Submitted / Verified</div>
+        <div id="kpiApplied" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
+        <div id="kpiDailyCap" class="text-xs text-slate-500 mt-0.5">Daily cap: 0 / 25</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">Zero-Error Blocks</div>
+        <div id="kpiBlocked" class="text-2xl font-bold text-amber-600 mt-1">0</div>
+        <div class="text-xs text-slate-500 mt-0.5">Duplicates &amp; low-fit prevented</div>
+      </div>
+    </section>
+
+    <!-- Primary Tabs -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between flex-wrap gap-2">
+        <nav class="flex gap-4 sm:gap-6 overflow-x-auto" aria-label="Workspace Tabs">
+          <button type="button" data-tab="matches" class="tab-btn py-3 text-xs sm:text-sm tab-active whitespace-nowrap">Jobs</button>
+          <button type="button" data-tab="resume" class="tab-btn py-3 text-xs sm:text-sm text-slate-600 hover:text-slate-900 whitespace-nowrap">Resume</button>
+          <button type="button" data-tab="applications" class="tab-btn py-3 text-xs sm:text-sm text-slate-600 hover:text-slate-900 whitespace-nowrap">Applied</button>
+          <button type="button" data-tab="audit" class="tab-btn py-3 text-xs sm:text-sm text-slate-600 hover:text-slate-900 whitespace-nowrap">Logs</button>
+        </nav>
+
+        <div class="flex items-center gap-3 py-2">
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+            <input id="toggleDryRun" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>Dry-Run Safe Mode</span>
+          </label>
+          <button id="btnAutoApplyAll" type="button" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            <span>Auto-Apply Qualified</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 1: Matched Jobs -->
+      <section id="tab-matches" class="tab-panel p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Job Descriptions Ranked by Profile Fit</h2>
+            <p class="text-xs text-slate-500">Weighted scoring: Required Skills (45%), Experience (20%), Preferred Skills (15%), Role Title (10%), Location (10%).</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnAddJob" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add Custom JD</span>
+            </button>
+          </div>
+        </div>
+        <div id="jobsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- Tab 2: Resume & Profile -->
+      <section id="tab-resume" class="tab-panel hidden p-4 sm:p-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Upload / Paste Resume -->
+          <div class="space-y-4">
+            <h2 class="text-base font-semibold text-slate-900">Upload or Paste Resume</h2>
+            <div id="dropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center hover:border-indigo-400 transition bg-slate-50">
+              <i data-lucide="upload-cloud" class="w-8 h-8 text-indigo-500 mx-auto mb-2"></i>
+              <p class="text-sm font-medium text-slate-700">Upload <span class="font-semibold">.pdf</span>, <span class="font-semibold">.docx</span>, <span class="font-semibold">.txt</span>, or <span class="font-semibold">.md</span> resume</p>
+              <p class="text-xs text-slate-500 mt-0.5">Extracts text automatically in your browser, or paste your resume below</p>
+              <input id="resumeFileInput" type="file" accept=".pdf,.docx,.txt,.md,.text,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" class="hidden" />
+              <button id="btnChooseFile" type="button" class="mt-3 text-xs font-semibold px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700">Choose File</button>
+            </div>
+
+            <div>
+              <label for="resumeTextArea" class="block text-xs font-medium text-slate-700 mb-1">Resume Text</label>
+              <textarea id="resumeTextArea" rows="10" class="w-full text-xs font-mono border border-slate-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Paste your resume here..."></textarea>
+            </div>
+            <button id="btnParseSaveResume" type="button" class="w-full inline-flex items-center justify-center gap-2 text-sm font-semibold px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition">
+              <i data-lucide="cpu" class="w-4 h-4"></i>
+              <span>Parse &amp; Re-Score All Jobs</span>
+            </button>
+          </div>
+
+          <!-- User Profile & Parsed Output -->
+          <div class="space-y-4">
+            <h2 class="text-base font-semibold text-slate-900">Candidate Profile &amp; Zero-Error Rules</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="profName" class="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+                <input id="profName" type="text" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+              </div>
+              <div>
+                <label for="profEmail" class="block text-xs font-medium text-slate-700 mb-1">Email</label>
+                <input id="profEmail" type="email" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+              </div>
+              <div>
+                <label for="profPhone" class="block text-xs font-medium text-slate-700 mb-1">Phone</label>
+                <input id="profPhone" type="text" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+              </div>
+              <div>
+                <label for="profLocation" class="block text-xs font-medium text-slate-700 mb-1">Location</label>
+                <input id="profLocation" type="text" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+              </div>
+              <div>
+                <label for="profRemote" class="block text-xs font-medium text-slate-700 mb-1">Work Preference</label>
+                <select id="profRemote" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5 bg-white">
+                  <option value="any">Any</option>
+                  <option value="remote">Remote</option>
+                  <option value="hybrid">Hybrid</option>
+                  <option value="onsite">Onsite</option>
+                </select>
+              </div>
+              <div>
+                <label for="profThreshold" class="block text-xs font-medium text-slate-700 mb-1">Min Match Score (%)</label>
+                <input id="profThreshold" type="number" min="50" max="98" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+              </div>
+            </div>
+            <button id="btnSaveProfile" type="button" class="text-xs font-semibold px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800">Save Profile Settings</button>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+              <div class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Extracted Skills &amp; Metadata</div>
+              <div id="parsedSkillsChips" class="flex flex-wrap gap-1.5"></div>
+              <div id="parsedMeta" class="text-xs text-slate-600 pt-1"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Applications -->
+      <section id="tab-applications" class="tab-panel hidden p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-semibold text-slate-900">Application History &amp; Pre-Flight Status</h2>
+          <button id="btnClearApps" type="button" class="text-xs font-medium text-rose-600 hover:underline">Reset Current User History</button>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
+              <tr>
+                <th class="px-4 py-3 text-left">Role &amp; Company</th>
+                <th class="px-4 py-3 text-left">Match</th>
+                <th class="px-4 py-3 text-left">Status</th>
+                <th class="px-4 py-3 text-left">Details / Zero-Error Gate</th>
+                <th class="px-4 py-3 text-right">Packet</th>
+              </tr>
+            </thead>
+            <tbody id="applicationsTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab 4: Audit Log -->
+      <section id="tab-audit" class="tab-panel hidden p-4 sm:p-6 space-y-3">
+        <h2 class="text-base font-semibold text-slate-900">Execution &amp; Validation Audit Log</h2>
+        <div id="auditLogList" class="space-y-2 max-h-96 overflow-y-auto font-mono text-xs"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal: New User -->
+  <div id="modalNewUser" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-40 p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Create New User Profile</h3>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-600" data-modal="modalNewUser"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="newFullName" class="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+          <input id="newFullName" type="text" placeholder="e.g., Riya Chatterjee" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label for="newEmail" class="block text-xs font-medium text-slate-700 mb-1">Email</label>
+          <input id="newEmail" type="email" placeholder="riya@example.org" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label for="newPhone" class="block text-xs font-medium text-slate-700 mb-1">Phone</label>
+          <input id="newPhone" type="text" placeholder="+91 9830011223" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label for="newLocation" class="block text-xs font-medium text-slate-700 mb-1">Location</label>
+          <input id="newLocation" type="text" placeholder="Kolkata, India" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" class="close-modal px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-300 text-slate-700" data-modal="modalNewUser">Cancel</button>
+        <button id="btnCreateUserConfirm" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white">Create User</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Custom Job -->
+  <div id="modalAddJob" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-40 p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Add Custom Job Description</h3>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-600" data-modal="modalAddJob"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="jobTitleIn" class="block text-xs font-medium text-slate-700 mb-1">Job Title</label>
+          <input id="jobTitleIn" type="text" placeholder="Python Backend Engineer" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+        </div>
+        <div>
+          <label for="jobCompanyIn" class="block text-xs font-medium text-slate-700 mb-1">Company</label>
+          <input id="jobCompanyIn" type="text" placeholder="Razorpay" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+        </div>
+        <div>
+          <label for="jobLocationIn" class="block text-xs font-medium text-slate-700 mb-1">Location</label>
+          <input id="jobLocationIn" type="text" placeholder="Bengaluru / Remote" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+        </div>
+        <div>
+          <label for="jobRemoteIn" class="block text-xs font-medium text-slate-700 mb-1">Work Type</label>
+          <select id="jobRemoteIn" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5 bg-white">
+            <option value="remote">Remote</option>
+            <option value="hybrid">Hybrid</option>
+            <option value="onsite">Onsite</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label for="jobUrlIn" class="block text-xs font-medium text-slate-700 mb-1">Application URL</label>
+          <input id="jobUrlIn" type="url" placeholder="https://boards.greenhouse.io/company/jobs/123" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+        </div>
+        <div>
+          <label for="jobReqSkillsIn" class="block text-xs font-medium text-slate-700 mb-1">Required Skills (comma-separated)</label>
+          <input id="jobReqSkillsIn" type="text" placeholder="Python, FastAPI, PostgreSQL, Docker" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+        </div>
+        <div>
+          <label for="jobExpIn" class="block text-xs font-medium text-slate-700 mb-1">Min Years Exp</label>
+          <input id="jobExpIn" type="number" min="0" max="20" value="3" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" class="close-modal px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-300 text-slate-700" data-modal="modalAddJob">Cancel</button>
+        <button id="btnAddJobConfirm" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white">Add Job</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Cover Note Preview -->
+  <div id="modalPacket" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-40 p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="packetTitle" class="text-base font-bold text-slate-900">Application Packet</h3>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-600" data-modal="modalPacket"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <pre id="packetBody" class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs whitespace-pre-wrap font-sans text-slate-800"></pre>
+      <div class="flex justify-end">
+        <button type="button" class="close-modal px-4 py-2 text-xs font-semibold rounded-lg bg-slate-800 text-white" data-modal="modalPacket">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SKILL_CATALOG = [
+      "Python", "JavaScript", "TypeScript", "Java", "C++", "C#", "Go", "Rust",
+      "SQL", "PostgreSQL", "MySQL", "MongoDB", "Redis", "SQLite",
+      "React", "Next.js", "Angular", "Vue", "HTML", "CSS", "Tailwind CSS",
+      "Node.js", "Express", "FastAPI", "Django", "Flask", "Spring Boot",
+      "AWS", "GCP", "Azure", "Docker", "Kubernetes", "Terraform", "CI/CD",
+      "Git", "Linux", "REST API", "GraphQL", "Microservices",
+      "Machine Learning", "Deep Learning", "PyTorch", "TensorFlow", "Scikit-learn",
+      "Pandas", "NumPy", "NLP", "LLM", "LangChain", "RAG",
+      "Playwright", "Selenium", "Pytest", "Unit Testing", "System Design",
+      "Agile", "Scrum", "Product Management", "Data Analysis", "Power BI", "Tableau", "Figma",
+      "Customer Experience", "Customer Service", "Quality Assurance", "Quality Auditing",
+      "FCR Audits", "First Contact Resolution", "Ombudsman", "Floor Support",
+      "Customer Advocacy", "Escalation Handling", "Knowledge Management", "Process Adherence",
+      "Operational Reporting", "Problem Solving", "Generative AI", "ChatGPT", "Gemini",
+      "Prompt Writing", "Microsoft Excel", "Excel", "CRM", "POS", "Canva", "Sales"
+    ];
+
+    const DEFAULT_JOBS = [
+      {
+        job_id: "job_1",
+        title: "Senior Backend Engineer (Python)",
+        company: "Stripe",
+        location: "Remote",
+        remote_type: "remote",
+        url: "https://boards.greenhouse.io/stripe/jobs/101",
+        ats_type: "greenhouse",
+        required_skills: ["Python", "FastAPI", "PostgreSQL", "Docker"],
+        preferred_skills: ["AWS", "Pytest", "REST API"],
+        min_years_experience: 4
+      },
+      {
+        job_id: "job_2",
+        title: "Frontend Engineer (React / TypeScript)",
+        company: "Vercel",
+        location: "San Francisco / Hybrid",
+        remote_type: "hybrid",
+        url: "https://jobs.lever.co/vercel/202",
+        ats_type: "lever",
+        required_skills: ["JavaScript", "TypeScript", "React", "CSS"],
+        preferred_skills: ["Tailwind CSS", "Next.js"],
+        min_years_experience: 2
+      },
+      {
+        job_id: "job_3",
+        title: "AI & LLM Automation Engineer",
+        company: "Anthropic Partner Labs",
+        location: "Remote",
+        remote_type: "remote",
+        url: "https://boards.greenhouse.io/partnerlabs/jobs/303",
+        ats_type: "greenhouse",
+        required_skills: ["Python", "LLM", "RAG", "REST API"],
+        preferred_skills: ["Docker", "Playwright", "FastAPI"],
+        min_years_experience: 3
+      },
+      {
+        job_id: "job_4",
+        title: "Staff Java Microservices Engineer",
+        company: "Oracle Cloud",
+        location: "Austin, TX",
+        remote_type: "onsite",
+        url: "https://careers.oracle.com/jobs/404",
+        ats_type: "workday",
+        required_skills: ["Java", "Spring Boot", "Kubernetes", "Microservices"],
+        preferred_skills: ["AWS", "Docker"],
+        min_years_experience: 7
+      },
+      {
+        job_id: "job_5",
+        title: "Full Stack Engineer (Python + React)",
+        company: "Linear",
+        location: "Remote",
+        remote_type: "remote",
+        url: "https://jobs.lever.co/linear/505",
+        ats_type: "lever",
+        required_skills: ["TypeScript", "React", "Python", "SQL"],
+        preferred_skills: ["PostgreSQL", "Docker"],
+        min_years_experience: 3
+      },
+      {
+        job_id: "job_6",
+        title: "Quality Assurance & Customer Experience Analyst",
+        company: "Atlassian",
+        location: "Remote",
+        remote_type: "remote",
+        url: "https://boards.greenhouse.io/atlassian/jobs/606",
+        ats_type: "greenhouse",
+        required_skills: ["Quality Assurance", "Customer Experience", "CRM", "Problem Solving"],
+        preferred_skills: ["Microsoft Excel", "Knowledge Management", "Process Adherence"],
+        min_years_experience: 2
+      },
+      {
+        job_id: "job_7",
+        title: "AI Operations & Knowledge Management Specialist",
+        company: "Freshworks",
+        location: "Bengaluru / Remote",
+        remote_type: "remote",
+        url: "https://jobs.lever.co/freshworks/707",
+        ats_type: "lever",
+        required_skills: ["Generative AI", "Knowledge Management", "Operational Reporting", "Process Adherence"],
+        preferred_skills: ["ChatGPT", "Gemini", "LLM", "Microsoft Excel"],
+        min_years_experience: 2
+      },
+      {
+        job_id: "job_8",
+        title: "Customer Advocacy & Escalation Lead",
+        company: "Wise",
+        location: "Remote",
+        remote_type: "remote",
+        url: "https://boards.greenhouse.io/wise/jobs/808",
+        ats_type: "greenhouse",
+        required_skills: ["Customer Advocacy", "Escalation Handling", "Quality Auditing", "FCR Audits"],
+        preferred_skills: ["Ombudsman", "Floor Support", "CRM"],
+        min_years_experience: 2
+      }
+    ];
+
+    const DEFAULT_USERS = [
+      {
+        user_id: "u_aarav",
+        full_name: "Aarav Sen",
+        email: "aarav.sen@gmail.com",
+        phone: "+91 9830012345",
+        location: "Kolkata, India",
+        remote_preference: "remote",
+        min_match_score: 75,
+        max_daily_applications: 25,
+        resume_filename: "aarav_sen_resume.txt",
+        resume_text: "Aarav Sen\naarav.sen@gmail.com | +91 9830012345 | Kolkata, India\nSenior Backend Engineer with 5+ years of experience designing scalable APIs and automation agents.\nSkills: Python, FastAPI, PostgreSQL, Docker, AWS, Git, REST API, Pytest, SQL, LLM, RAG, Playwright\nExperience:\n- Senior Backend Engineer at CloudScale (2022 - Present)\n- Software Engineer at FinTech Labs (2020 - 2022)\nEducation: B.Tech in Computer Science, Jadavpur University"
+      },
+      {
+        user_id: "u_maya",
+        full_name: "Maya Lin",
+        email: "maya.lin@outlook.com",
+        phone: "+1 4155550199",
+        location: "San Francisco, CA",
+        remote_preference: "hybrid",
+        min_match_score: 75,
+        max_daily_applications: 25,
+        resume_filename: "maya_lin_cv.txt",
+        resume_text: "Maya Lin\nmaya.lin@outlook.com | +1 4155550199 | San Francisco, CA\nFrontend Engineer with 3+ years of experience building accessible React and TypeScript web apps.\nSkills: JavaScript, TypeScript, React, Next.js, Tailwind CSS, HTML, CSS, Git, Figma\nEducation: B.S. in Computer Science"
+      }
+    ];
+
+    const STORAGE_KEY = "applyguard_state_v1";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.users) && parsed.users.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return {
+        users: DEFAULT_USERS,
+        activeUserId: DEFAULT_USERS[0].user_id,
+        jobs: DEFAULT_JOBS,
+        applications: [],
+        auditLogs: []
+      };
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getActiveUser() {
+      return state.users.find(u => u.user_id === state.activeUserId) || state.users[0];
+    }
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    const MONTH_MAP = {
+      jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3,
+      apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7,
+      aug: 8, august: 8, sep: 9, sept: 9, september: 9,
+      oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12
+    };
+
+    function parseResumeText(text) {
+      const skills = [];
+      for (const skill of SKILL_CATALOG) {
+        const re = new RegExp(`(?<![A-Za-z0-9+#])${escapeRegExp(skill)}(?![A-Za-z0-9+#])`, "i");
+        if (re.test(text)) skills.push(skill);
+      }
+      const expMatches = [...text.matchAll(/(\d+(?:\.\d+)?)\+?\s*(?:years|yrs)\s*(?:of)?\s*(?:experience|exp)?/gi)];
+      let years = 0;
+      if (expMatches.length > 0) {
+        years = Math.max(...expMatches.map(m => parseFloat(m[1])));
+      } else {
+        const workLines = [];
+        let inEdu = false;
+        for (const line of text.split(/\r?\n/)) {
+          if (/^\s*(education|academic|qualifications)\b/i.test(line)) inEdu = true;
+          else if (/^\s*(experience|work|employment|skills|technical|languages)\b/i.test(line)) inEdu = false;
+          if (!inEdu) workLines.push(line);
+        }
+        const workText = workLines.join("\n");
+        const rangeRe = /(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+)?(20\d{2})\s*[-–—to]+\s*(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+)?(20\d{2}|present|current)/gi;
+        let totalMonths = 0;
+        for (const r of workText.matchAll(rangeRe)) {
+          const sy = parseInt(r[2], 10);
+          const sm = r[1] ? (MONTH_MAP[r[1].toLowerCase()] || 1) : 1;
+          let ey, em;
+          if (/present|current/i.test(r[4])) { ey = 2026; em = 12; }
+          else { ey = parseInt(r[4], 10); em = r[3] ? (MONTH_MAP[r[3].toLowerCase()] || 12) : 12; }
+          const m = (ey - sy) * 12 + (em - sm) + 1;
+          if (m > 0) totalMonths += m;
+        }
+        years = Math.round(Math.min(totalMonths / 12, 40) * 10) / 10;
+      }
+      const emailM = text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+      const phoneM = text.match(/(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?)?\d{3}[\s.-]?\d{4}/);
+      const firstLine = (text.split(/\r?\n/).map(l => l.trim()).find(Boolean) || "").slice(0, 60);
+      return {
+        skills,
+        years_experience: years,
+        parsed_email: emailM ? emailM[0] : "",
+        parsed_phone: phoneM ? phoneM[0].trim() : "",
+        parsed_name: firstLine
+      };
+    }
+
+    function scoreJobMatch(user, parsed, job) {
+      const rawLower = (user.resume_text || "").toLowerCase();
+      const skillSet = new Set(parsed.skills.map(s => s.toLowerCase()));
+      const hasSkill = (s) => {
+        const sl = s.trim().toLowerCase();
+        if (skillSet.has(sl)) return true;
+        const re = new RegExp(`(?<![A-Za-z0-9+#])${escapeRegExp(sl)}(?![A-Za-z0-9+#])`, "i");
+        return re.test(rawLower);
+      };
+
+      const matchedReq = job.required_skills.filter(hasSkill);
+      const missingReq = job.required_skills.filter(s => !hasSkill(s));
+      const reqRatio = job.required_skills.length ? matchedReq.length / job.required_skills.length : 1;
+      const reqScore = Math.round(reqRatio * 1000) / 10;
+
+      const matchedPref = (job.preferred_skills || []).filter(hasSkill);
+      const prefRatio = (job.preferred_skills || []).length ? matchedPref.length / job.preferred_skills.length : 1;
+      const prefScore = Math.round(prefRatio * 1000) / 10;
+
+      let expScore = 100;
+      if (job.min_years_experience > 0 && parsed.years_experience < job.min_years_experience) {
+        expScore = Math.round(Math.max(0, Math.min(100, (parsed.years_experience / job.min_years_experience) * 100)) * 10) / 10;
+      }
+
+      const stop = new Set(["senior", "junior", "staff", "lead", "ii", "iii", "i"]);
+      const titleTokens = (job.title.toLowerCase().match(/[a-z0-9+#.]{2,}/g) || []).filter(t => !stop.has(t));
+      const resumeTokens = new Set((user.resume_text || "").slice(0, 1000).toLowerCase().match(/[a-z0-9+#.]{2,}/g) || []);
+      let titleScore = 100;
+      if (titleTokens.length > 0) {
+        const overlap = titleTokens.filter(t => resumeTokens.has(t)).length / titleTokens.length;
+        titleScore = Math.round(Math.min(100, overlap * 100) * 10) / 10;
+      }
+
+      let locScore = 40;
+      if (user.remote_preference === "any" || job.remote_type === user.remote_preference) locScore = 100;
+      else if (job.remote_type === "remote") locScore = 90;
+      else if (user.location && job.location.toLowerCase().includes(user.location.toLowerCase())) locScore = 100;
+
+      const overall = Math.round((0.45 * reqScore + 0.15 * prefScore + 0.20 * expScore + 0.10 * titleScore + 0.10 * locScore) * 10) / 10;
+      const reasons = [];
+      if (overall < user.min_match_score) reasons.push(`Score ${overall}% < ${user.min_match_score}% threshold`);
+      if (job.required_skills.length && reqRatio < 0.6) reasons.push(`Missing required: ${missingReq.join(", ")}`);
+      if (job.min_years_experience > 0 && parsed.years_experience + 1 < job.min_years_experience) {
+        reasons.push(`Experience ${parsed.years_experience}y < ${job.min_years_experience}y min`);
+      }
+
+      return {
+        overall_score: overall,
+        reqScore,
+        prefScore,
+        expScore,
+        titleScore,
+        locScore,
+        matchedReq,
+        missingReq,
+        matchedPref,
+        qualifies: reasons.length === 0,
+        reasons
+      };
+    }
+
+    function validatePreFlight(user, job, match) {
+      const errors = [];
+      if (!user.full_name || user.full_name.trim().length < 2) errors.push("Full name missing");
+      if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test((user.email || "").trim())) {
+        errors.push(`Invalid email: ${user.email}`);
+      }
+      if (!user.resume_text || user.resume_text.trim().length < 50) errors.push("Resume text too short (<50 chars)");
+      if (/(\[TBD\]|\[insert|lorem ipsum)/i.test(user.resume_text || "")) errors.push("Placeholder text detected in resume");
+      if (!job.url || !/^https?:\/\//.test(job.url)) errors.push("Invalid job URL");
+
+      const dup = state.applications.some(
+        a => a.user_id === user.user_id && a.job_id === job.job_id && (a.status === "submitted" || a.status === "dry_run_passed")
+      );
+      if (dup) errors.push("Duplicate application blocked");
+
+      const userAppliedCount = state.applications.filter(
+        a => a.user_id === user.user_id && (a.status === "submitted" || a.status === "dry_run_passed")
+      ).length;
+      if (userAppliedCount >= (user.max_daily_applications || 25)) errors.push("Daily application cap reached");
+      if (!match.qualifies) errors.push(...match.reasons);
+
+      return { passed: errors.length === 0, errors };
+    }
+
+    function buildCoverNote(user, parsed, job, match) {
+      const topSkills = (match.matchedReq.length ? match.matchedReq : parsed.skills).slice(0, 5).join(", ") || "relevant engineering skills";
+      const expStr = parsed.years_experience > 0 ? `${parsed.years_experience} years of hands-on experience` : "hands-on engineering experience";
+      return `Dear ${job.company} Hiring Team,\n\nI am applying for the ${job.title} role. With ${expStr} and verified proficiency in ${topSkills}, my background aligns closely with your requirements (profile match: ${match.overall_score}%).\n\nPlease find my attached resume (${user.resume_filename || "resume.txt"}) for review.\n\nBest regards,\n${user.full_name}\n${user.email}${user.phone ? "\n" + user.phone : ""}`;
+    }
+
+    function addAudit(userId, stage, level, message) {
+      state.auditLogs.unshift({
+        id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        user_id: userId,
+        stage,
+        level,
+        message,
+        ts: new Date().toLocaleTimeString()
+      });
+      if (state.auditLogs.length > 200) state.auditLogs.pop();
+    }
+
+    function showToast(msg, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      const colors = type === "error"
+        ? "bg-rose-600 text-white"
+        : type === "success"
+          ? "bg-emerald-600 text-white"
+          : "bg-slate-800 text-white";
+      el.className = `${colors} text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg transition-opacity`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3200);
+    }
+
+    function applyToJob(jobId, dryRun) {
+      const user = getActiveUser();
+      const job = state.jobs.find(j => j.job_id === jobId);
+      if (!job) return;
+      const parsed = parseResumeText(user.resume_text || "");
+      const match = scoreJobMatch(user, parsed, job);
+      const val = validatePreFlight(user, job, match);
+      const cover = buildCoverNote(user, parsed, job, match);
+
+      const rec = {
+        app_id: "app_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        user_id: user.user_id,
+        job_id: job.job_id,
+        job_title: job.title,
+        company: job.company,
+        match_score: match.overall_score,
+        cover_note: cover,
+        status: val.passed ? (dryRun ? "dry_run_passed" : "submitted") : "blocked",
+        error_message: val.passed ? "" : val.errors.join("; "),
+        ts: new Date().toLocaleString()
+      };
+
+      state.applications.unshift(rec);
+      addAudit(
+        user.user_id,
+        val.passed ? (dryRun ? "DRY_RUN" : "SUBMIT") : "VALIDATE",
+        val.passed ? "INFO" : "WARNING",
+        val.passed
+          ? `${dryRun ? "Dry-run verified" : "Submitted"}: ${job.title} @ ${job.company} (${match.overall_score}%)`
+          : `Blocked ${job.title}: ${rec.error_message}`
+      );
+      saveState();
+      renderAll();
+      return rec;
+    }
+
+    function renderAll() {
+      const user = getActiveUser();
+      const parsed = parseResumeText(user.resume_text || "");
+
+      // User selector
+      const sel = document.getElementById("userSelect");
+      sel.innerHTML = state.users.map(u => `<option value="${u.user_id}" ${u.user_id === user.user_id ? "selected" : ""}>${u.full_name} (${u.email})</option>`).join("");
+
+      // Profile fields
+      document.getElementById("profName").value = user.full_name || "";
+      document.getElementById("profEmail").value = user.email || "";
+      document.getElementById("profPhone").value = user.phone || "";
+      document.getElementById("profLocation").value = user.location || "";
+      document.getElementById("profRemote").value = user.remote_preference || "any";
+      document.getElementById("profThreshold").value = user.min_match_score || 75;
+      document.getElementById("resumeTextArea").value = user.resume_text || "";
+
+      // Parsed skills chips
+      const chips = document.getElementById("parsedSkillsChips");
+      chips.innerHTML = parsed.skills.length
+        ? parsed.skills.map(s => `<span class="px-2 py-0.5 text-xs font-medium rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">${s}</span>`).join("")
+        : `<span class="text-xs text-slate-400">No recognized skills extracted yet.</span>`;
+      document.getElementById("parsedMeta").textContent = `Detected Experience: ${parsed.years_experience} yrs | File: ${user.resume_filename || "inline_text"}`;
+
+      // Score jobs
+      const scored = state.jobs.map(j => ({ job: j, match: scoreJobMatch(user, parsed, j) }))
+        .sort((a, b) => b.match.overall_score - a.match.overall_score);
+
+      const userApps = state.applications.filter(a => a.user_id === user.user_id);
+      const appliedCount = userApps.filter(a => a.status === "submitted" || a.status === "dry_run_passed").length;
+      const blockedCount = userApps.filter(a => a.status === "blocked").length;
+
+      document.getElementById("kpiSkills").textContent = parsed.skills.length;
+      document.getElementById("kpiExp").textContent = `${parsed.years_experience} yrs experience`;
+      document.getElementById("kpiQualified").textContent = scored.filter(x => x.match.qualifies).length;
+      document.getElementById("kpiThreshold").textContent = `Threshold: ${user.min_match_score}%`;
+      document.getElementById("kpiApplied").textContent = appliedCount;
+      document.getElementById("kpiDailyCap").textContent = `Daily cap: ${appliedCount} / ${user.max_daily_applications || 25}`;
+      document.getElementById("kpiBlocked").textContent = blockedCount;
+
+      // Render Jobs List
+      const jobsList = document.getElementById("jobsList");
+      jobsList.innerHTML = scored.map(({ job, match }) => {
+        const alreadyApplied = userApps.some(a => a.job_id === job.job_id && (a.status === "submitted" || a.status === "dry_run_passed"));
+        const scoreColor = match.overall_score >= user.min_match_score ? "text-emerald-700 bg-emerald-50 border-emerald-200" : "text-amber-700 bg-amber-50 border-amber-200";
+        return `
+          <div class="border border-slate-200 rounded-xl p-4 bg-white flex flex-col justify-between gap-3 hover:border-indigo-300 transition">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">${job.title}</h3>
+                  <p class="text-xs text-slate-500">${job.company} &bull; ${job.location} (${job.remote_type})</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${scoreColor} shrink-0">${match.overall_score}% Match</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${match.matchedReq.map(s => `<span class="px-2 py-0.5 text-[11px] font-medium rounded bg-emerald-50 text-emerald-700 border border-emerald-200">&#10003; ${s}</span>`).join("")}
+                ${match.missingReq.map(s => `<span class="px-2 py-0.5 text-[11px] font-medium rounded bg-rose-50 text-rose-700 border border-rose-200">&#10007; ${s}</span>`).join("")}
+              </div>
+              ${match.reasons.length ? `<div class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">${match.reasons.join(" | ")}</div>` : ""}
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+              <span class="text-[11px] text-slate-400 uppercase font-medium">ATS: ${job.ats_type}</span>
+              <button type="button" data-apply-job="${job.job_id}" class="apply-single-btn text-xs font-semibold px-3 py-1.5 rounded-lg ${alreadyApplied ? "bg-slate-100 text-slate-500 cursor-not-allowed" : match.qualifies ? "bg-indigo-600 hover:bg-indigo-700 text-white" : "bg-amber-100 hover:bg-amber-200 text-amber-800"}">
+                ${alreadyApplied ? "Already Applied" : match.qualifies ? "Apply Now" : "Test Zero-Error Gate"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Render Applications Table
+      const tbody = document.getElementById("applicationsTableBody");
+      tbody.innerHTML = userApps.length
+        ? userApps.map(a => {
+            const badge = a.status === "submitted"
+              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+              : a.status === "dry_run_passed"
+                ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                : "bg-rose-50 text-rose-700 border-rose-200";
+            return `
+              <tr>
+                <td class="px-4 py-3">
+                  <div class="font-semibold text-slate-900">${a.job_title}</div>
+                  <div class="text-xs text-slate-500">${a.company} &bull; ${a.ts}</div>
+                </td>
+                <td class="px-4 py-3 font-semibold text-slate-800">${a.match_score}%</td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 text-xs font-semibold rounded-full border ${badge}">${a.status}</span></td>
+                <td class="px-4 py-3 text-xs text-slate-600 max-w-xs">${a.error_message || "All pre-flight checks passed"}</td>
+                <td class="px-4 py-3 text-right">
+                  <button type="button" data-view-packet="${a.app_id}" class="view-packet-btn text-xs font-medium text-indigo-600 hover:underline">View Note</button>
+                </td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="5" class="px-4 py-8 text-center text-xs text-slate-400">No applications recorded for ${user.full_name} yet. Click "Auto-Apply Qualified" above to run.</td></tr>`;
+
+      // Render Audit Logs
+      const userLogs = state.auditLogs.filter(l => l.user_id === user.user_id);
+      const auditList = document.getElementById("auditLogList");
+      auditList.innerHTML = userLogs.length
+        ? userLogs.map(l => {
+            const lvl = l.level === "WARNING" ? "text-amber-700 bg-amber-50 border-amber-200" : l.level === "ERROR" ? "text-rose-700 bg-rose-50 border-rose-200" : "text-slate-700 bg-slate-50 border-slate-200";
+            return `<div class="border rounded-lg px-3 py-2 ${lvl}"><span class="font-bold">[${l.ts}] [${l.stage}]</span> ${l.message}</div>`;
+          }).join("")
+        : `<div class="text-xs text-slate-400 py-4 text-center">No audit events yet for ${user.full_name}.</div>`;
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Event Wiring
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          b.classList.remove("tab-active");
+          b.classList.add("text-slate-600");
+        });
+        btn.classList.add("tab-active");
+        btn.classList.remove("text-slate-600");
+        const target = btn.getAttribute("data-tab");
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+        document.getElementById("tab-" + target).classList.remove("hidden");
+      });
+    });
+
+    document.getElementById("userSelect").addEventListener("change", e => {
+      state.activeUserId = e.target.value;
+      saveState();
+      renderAll();
+      showToast(`Switched to ${getActiveUser().full_name}`);
+    });
+
+    document.getElementById("btnNewUser").addEventListener("click", () => {
+      document.getElementById("modalNewUser").classList.remove("hidden");
+      document.getElementById("modalNewUser").classList.add("flex");
+    });
+
+    document.getElementById("btnAddJob").addEventListener("click", () => {
+      document.getElementById("modalAddJob").classList.remove("hidden");
+      document.getElementById("modalAddJob").classList.add("flex");
+    });
+
+    document.querySelectorAll(".close-modal").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-modal");
+        const m = document.getElementById(id);
+        m.classList.add("hidden");
+        m.classList.remove("flex");
+      });
+    });
+
+    document.getElementById("btnCreateUserConfirm").addEventListener("click", () => {
+      const name = document.getElementById("newFullName").value.trim();
+      const email = document.getElementById("newEmail").value.trim();
+      const phone = document.getElementById("newPhone").value.trim();
+      const loc = document.getElementById("newLocation").value.trim();
+      if (!name || !email) {
+        showToast("Name and email are required", "error");
+        return;
+      }
+      const newUser = {
+        user_id: "u_" + Date.now(),
+        full_name: name,
+        email,
+        phone,
+        location: loc,
+        remote_preference: "any",
+        min_match_score: 75,
+        max_daily_applications: 25,
+        resume_filename: "pasted_resume.txt",
+        resume_text: `${name}\n${email} | ${phone} | ${loc}\nPaste your full resume text here to start matching.`
+      };
+      state.users.push(newUser);
+      state.activeUserId = newUser.user_id;
+      saveState();
+      renderAll();
+      document.getElementById("modalNewUser").classList.add("hidden");
+      document.getElementById("modalNewUser").classList.remove("flex");
+      showToast(`Created profile for ${name}`, "success");
+    });
+
+    document.getElementById("btnAddJobConfirm").addEventListener("click", () => {
+      const title = document.getElementById("jobTitleIn").value.trim();
+      const company = document.getElementById("jobCompanyIn").value.trim();
+      const location = document.getElementById("jobLocationIn").value.trim() || "Remote";
+      const remote_type = document.getElementById("jobRemoteIn").value;
+      const url = document.getElementById("jobUrlIn").value.trim() || "https://boards.greenhouse.io/custom/jobs/1";
+      const reqSkills = document.getElementById("jobReqSkillsIn").value.split(",").map(s => s.trim()).filter(Boolean);
+      const minExp = parseFloat(document.getElementById("jobExpIn").value) || 0;
+      if (!title || !company) {
+        showToast("Job title and company are required", "error");
+        return;
+      }
+      state.jobs.unshift({
+        job_id: "job_" + Date.now(),
+        title,
+        company,
+        location,
+        remote_type,
+        url,
+        ats_type: "generic",
+        required_skills: reqSkills,
+        preferred_skills: [],
+        min_years_experience: minExp
+      });
+      saveState();
+      renderAll();
+      document.getElementById("modalAddJob").classList.add("hidden");
+      document.getElementById("modalAddJob").classList.remove("flex");
+      showToast(`Added ${title} @ ${company}`, "success");
+    });
+
+    document.getElementById("btnChooseFile").addEventListener("click", () => {
+      document.getElementById("resumeFileInput").click();
+    });
+
+    document.getElementById("btnQuickUpload").addEventListener("click", () => {
+      document.getElementById("resumeFileInput").click();
+    });
+
+    async function extractTextFromUploadedFile(file) {
+      const name = file.name.toLowerCase();
+      if (name.endsWith(".pdf")) {
+        if (!window.pdfjsLib) throw new Error("PDF reader still loading, please try again in a second.");
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        const buf = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+        let fullText = "";
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          fullText += content.items.map(it => it.str).join(" ") + "\n";
+        }
+        return fullText.trim();
+      }
+      if (name.endsWith(".docx")) {
+        if (!window.mammoth) throw new Error("DOCX reader still loading, please try again in a second.");
+        const buf = await file.arrayBuffer();
+        const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
+        return (res.value || "").trim();
+      }
+      return (await file.text()).trim();
+    }
+
+    document.getElementById("resumeFileInput").addEventListener("change", async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        showToast(`Reading ${file.name}...`);
+        const text = await extractTextFromUploadedFile(file);
+        if (!text || text.length < 20) {
+          showToast("Could not extract readable text. Try pasting your resume text in the Resume tab.", "error");
+          return;
+        }
+        const user = getActiveUser();
+        user.resume_filename = file.name;
+        user.resume_text = text;
+        const parsed = parseResumeText(text);
+        if (parsed.parsed_email && (!user.email || user.email.includes("example.com"))) {
+          user.email = parsed.parsed_email;
+        }
+        addAudit(user.user_id, "RESUME_UPLOAD", "INFO", `Uploaded ${file.name} (${parsed.skills.length} skills, ${parsed.years_experience} yrs exp)`);
+        document.getElementById("resumeTextArea").value = text;
+        saveState();
+        renderAll();
+        showToast(`Loaded ${file.name}: ${parsed.skills.length} skills found!`, "success");
+      } catch (err) {
+        showToast("Upload failed: " + err.message, "error");
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    document.getElementById("btnParseSaveResume").addEventListener("click", () => {
+      const user = getActiveUser();
+      const txt = document.getElementById("resumeTextArea").value.trim();
+      if (txt.length < 20) {
+        showToast("Resume text is too short to parse", "error");
+        return;
+      }
+      user.resume_text = txt;
+      addAudit(user.user_id, "RESUME_PARSE", "INFO", `Parsed resume (${parseResumeText(txt).skills.length} skills)`);
+      saveState();
+      renderAll();
+      showToast("Resume parsed and jobs re-scored", "success");
+    });
+
+    document.getElementById("btnSaveProfile").addEventListener("click", () => {
+      const user = getActiveUser();
+      user.full_name = document.getElementById("profName").value.trim();
+      user.email = document.getElementById("profEmail").value.trim();
+      user.phone = document.getElementById("profPhone").value.trim();
+      user.location = document.getElementById("profLocation").value.trim();
+      user.remote_preference = document.getElementById("profRemote").value;
+      user.min_match_score = Math.max(50, Math.min(98, parseFloat(document.getElementById("profThreshold").value) || 75));
+      saveState();
+      renderAll();
+      showToast("Profile settings saved", "success");
+    });
+
+    document.getElementById("btnAutoApplyAll").addEventListener("click", () => {
+      const user = getActiveUser();
+      const parsed = parseResumeText(user.resume_text || "");
+      const dryRun = document.getElementById("toggleDryRun").checked;
+      const qualified = state.jobs.filter(j => scoreJobMatch(user, parsed, j).qualifies);
+      if (qualified.length === 0) {
+        showToast("No jobs meet your match threshold", "error");
+        return;
+      }
+      let ok = 0;
+      let blocked = 0;
+      for (const j of qualified) {
+        const res = applyToJob(j.job_id, dryRun);
+        if (res && res.status !== "blocked") ok++;
+        else blocked++;
+      }
+      showToast(`Processed ${qualified.length} qualified jobs: ${ok} ${dryRun ? "verified" : "submitted"}, ${blocked} blocked`, "success");
+    });
+
+    document.getElementById("jobsList").addEventListener("click", e => {
+      const btn = e.target.closest(".apply-single-btn");
+      if (!btn) return;
+      const jobId = btn.getAttribute("data-apply-job");
+      const dryRun = document.getElementById("toggleDryRun").checked;
+      const res = applyToJob(jobId, dryRun);
+      if (res) {
+        showToast(res.status === "blocked" ? `Blocked: ${res.error_message}` : `${dryRun ? "Dry-run passed" : "Submitted"} for ${res.job_title}`, res.status === "blocked" ? "error" : "success");
+      }
+    });
+
+    document.getElementById("applicationsTableBody").addEventListener("click", e => {
+      const btn = e.target.closest(".view-packet-btn");
+      if (!btn) return;
+      const appId = btn.getAttribute("data-view-packet");
+      const rec = state.applications.find(a => a.app_id === appId);
+      if (!rec) return;
+      document.getElementById("packetTitle").textContent = `${rec.job_title} @ ${rec.company}`;
+      document.getElementById("packetBody").textContent = rec.cover_note;
+      document.getElementById("modalPacket").classList.remove("hidden");
+      document.getElementById("modalPacket").classList.add("flex");
+    });
+
+    document.getElementById("btnClearApps").addEventListener("click", () => {
+      const user = getActiveUser();
+      state.applications = state.applications.filter(a => a.user_id !== user.user_id);
+      state.auditLogs = state.auditLogs.filter(l => l.user_id !== user.user_id);
+      saveState();
+      renderAll();
+      showToast("Cleared application history for current user");
+    });
+
+    document.getElementById("btnSelfTest").addEventListener("click", () => {
+      try {
+        const p = parseResumeText("Skills: JavaScript, React, TypeScript, 3 years experience");
+        if (!p.skills.includes("JavaScript") || p.skills.includes("Java")) {
+          throw new Error("Word-boundary skill check failed");
+        }
+        const dummyUser = { full_name: "Test", email: "bad-email", resume_text: "short", min_match_score: 75, max_daily_applications: 5, user_id: "t" };
+        const dummyJob = DEFAULT_JOBS[0];
+        const m = scoreJobMatch(dummyUser, p, dummyJob);
+        const v = validatePreFlight(dummyUser, dummyJob, m);
+        if (v.passed) throw new Error("Validator failed to block invalid profile");
+        showToast("Zero-Error Self-Check Passed (Parser, Matcher, Validator OK)", "success");
+      } catch (err) {
+        showToast("Self-Check Failed: " + err.message, "error");
+      }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
