@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ApplyGuard AI — Resume Matcher &amp; Application Assistant</title>
+  <title>ApplyGuard AI — Resume Matcher &amp; Application Tracker</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -19,9 +19,9 @@
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
   <!-- Toast -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 sm:max-w-sm"></div>
+  <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 sm:max-w-sm pointer-events-none"></div>
 
-  <!-- Clean Mobile-First Header -->
+  <!-- Mobile-First Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -30,14 +30,14 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-base font-bold text-slate-900 truncate">ApplyGuard AI</h1>
-          <p class="text-[11px] text-slate-500 truncate">Resume Matcher &amp; Application Prep</p>
+          <p class="text-[11px] text-slate-500 truncate">Local Resume Matcher &amp; Application Tracker</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
         <label for="userSelect" class="sr-only">Switch Profile</label>
         <select id="userSelect" class="text-xs sm:text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium text-slate-700 max-w-[130px] sm:max-w-[180px] truncate"></select>
-        <button id="btnNewUser" type="button" class="inline-flex items-center gap-1 text-xs sm:text-sm font-medium px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700">
+        <button id="btnNewUser" type="button" class="inline-flex items-center gap-1 text-xs sm:text-sm font-medium px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700" title="Create another profile on this device">
           <i data-lucide="user-plus" class="w-4 h-4"></i>
           <span class="hidden sm:inline">New Profile</span>
         </button>
@@ -45,67 +45,75 @@
     </div>
   </header>
 
-  <main class="max-w-5xl w-full mx-auto px-4 py-5 flex-1 space-y-5">
+  <main class="max-w-5xl w-full mx-auto px-4 py-5 flex-1 space-y-4">
 
-    <!-- Step 1: Quick Upload Banner -->
+    <!-- Profile & Quick Actions Card -->
     <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="space-y-1">
-          <div class="flex items-center gap-2">
-            <span id="profileBadgeName" class="text-sm sm:text-base font-bold text-slate-900">My Profile</span>
-            <span id="profileStatusPill" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-50 text-amber-700 border border-amber-200">No Resume Yet</span>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="profileBadgeName" class="text-sm sm:text-base font-bold text-slate-900 truncate">My Profile</span>
+            <span id="profileStatusPill" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-50 text-amber-700 border border-amber-200">No Resume</span>
           </div>
-          <p id="profileSummaryLine" class="text-xs text-slate-500">Upload your PDF, DOCX, or TXT resume to auto-extract skills and score matching jobs.</p>
+          <p id="profileSummaryLine" class="text-xs text-slate-500">Data stays in this browser only. Upload your resume and paste real job descriptions to score and track them.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <input id="resumeFileInput" type="file" accept=".pdf,.docx,.txt,.md,.text,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" class="hidden" />
-          <button id="btnQuickUpload" type="button" class="inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition w-full sm:w-auto">
+          <button id="btnQuickUpload" type="button" class="inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition flex-1 sm:flex-initial">
             <i data-lucide="upload" class="w-4 h-4"></i>
-            <span>Upload Resume (PDF / DOCX / TXT)</span>
+            <span>Upload Resume</span>
+          </button>
+          <button id="btnTopAddJob" type="button" class="inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add Job</span>
           </button>
         </div>
       </div>
 
-      <!-- Compact Stats Strip -->
-      <div class="grid grid-cols-3 gap-2 sm:gap-4 mt-4 pt-4 border-t border-slate-100 text-center sm:text-left">
+      <!-- Honest Counts Strip -->
+      <div class="grid grid-cols-4 gap-2 sm:gap-4 mt-4 pt-3.5 border-t border-slate-100 text-center sm:text-left">
         <div>
-          <div class="text-[11px] font-medium text-slate-500">Skills Found</div>
-          <div id="kpiSkills" class="text-lg sm:text-xl font-bold text-slate-900">0</div>
+          <div class="text-[11px] font-medium text-slate-500">Skills</div>
+          <div id="kpiSkills" class="text-base sm:text-xl font-bold text-slate-900">0</div>
         </div>
         <div>
-          <div class="text-[11px] font-medium text-slate-500">Qualified Jobs</div>
-          <div id="kpiQualified" class="text-lg sm:text-xl font-bold text-indigo-600">0</div>
+          <div class="text-[11px] font-medium text-slate-500">Qualifying</div>
+          <div id="kpiQualified" class="text-base sm:text-xl font-bold text-indigo-600">0</div>
         </div>
         <div>
-          <div class="text-[11px] font-medium text-slate-500">Prepared</div>
-          <div id="kpiApplied" class="text-lg sm:text-xl font-bold text-emerald-600">0</div>
+          <div class="text-[11px] font-medium text-slate-500">Sent</div>
+          <div id="kpiSent" class="text-base sm:text-xl font-bold text-sky-600">0</div>
+        </div>
+        <div>
+          <div class="text-[11px] font-medium text-slate-500">Verified</div>
+          <div id="kpiVerified" class="text-base sm:text-xl font-bold text-emerald-600">0</div>
         </div>
       </div>
     </section>
 
     <!-- Main Tabs Card -->
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="border-b border-slate-200 px-4 flex items-center justify-between gap-2">
+      <div class="border-b border-slate-200 px-4 flex items-center justify-between gap-2 overflow-x-auto">
         <nav class="flex gap-5 sm:gap-7" aria-label="Workspace Tabs">
-          <button type="button" data-tab="matches" class="tab-btn py-3.5 text-xs sm:text-sm tab-active whitespace-nowrap">Jobs</button>
+          <button type="button" data-tab="matches" class="tab-btn py-3.5 text-xs sm:text-sm tab-active whitespace-nowrap">Jobs (<span id="tabJobsCount">0</span>)</button>
           <button type="button" data-tab="resume" class="tab-btn py-3.5 text-xs sm:text-sm text-slate-600 hover:text-slate-900 whitespace-nowrap">Resume &amp; Info</button>
           <button type="button" data-tab="applications" class="tab-btn py-3.5 text-xs sm:text-sm text-slate-600 hover:text-slate-900 whitespace-nowrap">Prepared (<span id="tabAppliedCount">0</span>)</button>
         </nav>
 
         <button id="btnAutoApplyAll" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition shrink-0">
-          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-          <span>Prepare All Matches</span>
+          <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+          <span>Prepare Qualifying</span>
         </button>
       </div>
 
-      <!-- Tab 1: Matched Jobs -->
+      <!-- Tab 1: Jobs Queue -->
       <div id="tab-matches" class="tab-panel p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-xs text-slate-500">Jobs are ranked by your skills, experience, and preferred work type.</p>
+          <p class="text-xs text-slate-500">Paste real job descriptions you want to check. Scores use required skills (50%), experience (20%), preferred skills (15%), role title (10%), and work mode (5%).</p>
           <button id="btnAddJob" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>Paste New Job</span>
+            <span>Paste Job</span>
           </button>
         </div>
         <div id="jobsList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
@@ -115,14 +123,17 @@
       <div id="tab-resume" class="tab-panel hidden p-4 sm:p-5 space-y-5">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div class="space-y-3">
-            <h2 class="text-sm font-bold text-slate-900">Your Details</h2>
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-900">Your Details</h2>
+              <button id="btnDeleteProfile" type="button" class="hidden text-xs font-medium text-rose-600 hover:underline">Delete Profile</button>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label for="profName" class="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
                 <input id="profName" type="text" placeholder="Your full name" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
               </div>
               <div>
-                <label for="profEmail" class="block text-xs font-medium text-slate-700 mb-1">Email</label>
+                <label for="profEmail" class="block text-xs font-medium text-slate-700 mb-1">Your Email (printed in cover note)</label>
                 <input id="profEmail" type="email" placeholder="you@email.com" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
               </div>
               <div>
@@ -143,7 +154,7 @@
                 </select>
               </div>
               <div>
-                <label for="profThreshold" class="block text-xs font-medium text-slate-700 mb-1">Min Match (%)</label>
+                <label for="profThreshold" class="block text-xs font-medium text-slate-700 mb-1">Qualifying Score (%)</label>
                 <input id="profThreshold" type="number" min="40" max="95" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
               </div>
             </div>
@@ -154,20 +165,30 @@
               <div id="parsedSkillsChips" class="flex flex-wrap gap-1.5"></div>
               <div id="parsedMeta" class="text-xs text-slate-500"></div>
             </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+              <div class="text-xs font-semibold text-slate-700">Backup / Move Between Devices</div>
+              <p class="text-[11px] text-slate-500">Export your profiles, jobs, and application statuses as a JSON file, or restore a backup.</p>
+              <div class="flex flex-wrap gap-2">
+                <button id="btnExportData" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700">Export Backup</button>
+                <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+                <button id="btnImportData" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700">Import Backup</button>
+              </div>
+            </div>
           </div>
 
           <div class="space-y-3">
-            <h2 class="text-sm font-bold text-slate-900">Paste or Edit Resume Text</h2>
-            <textarea id="resumeTextArea" rows="11" class="w-full text-xs font-mono border border-slate-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Paste your resume text here, or tap 'Upload Resume' at the top..."></textarea>
+            <h2 class="text-sm font-bold text-slate-900">Resume Text (PDF / DOCX / TXT or Paste)</h2>
+            <textarea id="resumeTextArea" rows="13" class="w-full text-xs font-mono border border-slate-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Paste your resume text here, or tap 'Upload Resume' at the top..."></textarea>
             <button id="btnParseSaveResume" type="button" class="w-full text-sm font-semibold px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition">Save Resume &amp; Re-Score Jobs</button>
           </div>
         </div>
       </div>
 
-      <!-- Tab 3: Prepared Applications -->
+      <!-- Tab 3: Prepared & Sent Tracker -->
       <div id="tab-applications" class="tab-panel hidden p-4 sm:p-5 space-y-4">
-        <div class="flex items-center justify-between">
-          <p class="text-xs text-slate-500">Each prepared application includes pre-flight validation and a resume-grounded cover note.</p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-slate-500">Browsers cannot silently submit external job forms. Send via the portal link or your email app, then mark <strong>Sent</strong> and log the confirmation email ID to mark <strong>Verified</strong>.</p>
           <button id="btnClearApps" type="button" class="text-xs font-medium text-rose-600 hover:underline">Clear History</button>
         </div>
         <div id="applicationsList" class="space-y-3"></div>
@@ -176,7 +197,7 @@
   </main>
 
   <!-- Modal: New Profile -->
-  <div id="modalNewUser" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-40 p-4">
+  <div id="modalNewUser" class="modal-backdrop fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-40 p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-900">Create New Profile</h3>
@@ -203,50 +224,56 @@
     </div>
   </div>
 
-  <!-- Modal: Paste New Job -->
-  <div id="modalAddJob" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-40 p-4">
+  <!-- Modal: Add Real Job Description -->
+  <div id="modalAddJob" class="modal-backdrop fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-40 p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-3 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">Add a Job Description</h3>
+        <h3 class="text-base font-bold text-slate-900">Add a Real Job Posting</h3>
         <button type="button" class="close-modal text-slate-400 hover:text-slate-600" data-modal="modalAddJob"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="space-y-3">
         <div>
-          <label for="jobTitleIn" class="block text-xs font-medium text-slate-700 mb-1">Job Title</label>
-          <input id="jobTitleIn" type="text" placeholder="e.g., QA Analyst" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+          <label for="jobDescPasteIn" class="block text-xs font-medium text-slate-700 mb-1">1. Paste Job Description (auto-detects skills, experience, email &amp; link)</label>
+          <textarea id="jobDescPasteIn" rows="4" placeholder="Paste the job posting text here..." class="w-full text-xs border border-slate-300 rounded-lg p-2.5"></textarea>
+          <button id="btnExtractJdSkills" type="button" class="mt-1 text-xs font-semibold text-indigo-600 hover:underline">Auto-Fill Fields from Description</button>
         </div>
-        <div>
-          <label for="jobCompanyIn" class="block text-xs font-medium text-slate-700 mb-1">Company</label>
-          <input id="jobCompanyIn" type="text" placeholder="e.g., Wipro" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
-        </div>
-        <div>
-          <label for="jobLocationIn" class="block text-xs font-medium text-slate-700 mb-1">Location</label>
-          <input id="jobLocationIn" type="text" placeholder="Remote / Kolkata" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
-        </div>
-        <div>
-          <label for="jobRemoteIn" class="block text-xs font-medium text-slate-700 mb-1">Work Type</label>
-          <select id="jobRemoteIn" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5 bg-white">
-            <option value="remote">Remote</option>
-            <option value="hybrid">Hybrid</option>
-            <option value="onsite">Onsite</option>
-          </select>
-        </div>
-        <div class="sm:col-span-2">
-          <label for="jobUrlIn" class="block text-xs font-medium text-slate-700 mb-1">Job Link (optional)</label>
-          <input id="jobUrlIn" type="url" placeholder="https://..." class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
-        </div>
-        <div class="sm:col-span-2">
-          <label for="jobDescPasteIn" class="block text-xs font-medium text-slate-700 mb-1">Paste Job Description Text (auto-extracts skills)</label>
-          <textarea id="jobDescPasteIn" rows="3" placeholder="Paste the job description here..." class="w-full text-xs border border-slate-300 rounded-lg p-2"></textarea>
-          <button id="btnExtractJdSkills" type="button" class="mt-1 text-xs font-semibold text-indigo-600 hover:underline">Auto-Fill Skills from Description</button>
-        </div>
-        <div>
-          <label for="jobReqSkillsIn" class="block text-xs font-medium text-slate-700 mb-1">Required Skills</label>
-          <input id="jobReqSkillsIn" type="text" placeholder="Quality Assurance, CRM, Excel" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
-        </div>
-        <div>
-          <label for="jobExpIn" class="block text-xs font-medium text-slate-700 mb-1">Min Years Exp</label>
-          <input id="jobExpIn" type="number" min="0" max="20" value="1" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="jobTitleIn" class="block text-xs font-medium text-slate-700 mb-1">Job Title *</label>
+            <input id="jobTitleIn" type="text" placeholder="e.g., QA Analyst" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+          </div>
+          <div>
+            <label for="jobCompanyIn" class="block text-xs font-medium text-slate-700 mb-1">Company *</label>
+            <input id="jobCompanyIn" type="text" placeholder="e.g., Concentrix" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+          </div>
+          <div>
+            <label for="jobLocationIn" class="block text-xs font-medium text-slate-700 mb-1">Location</label>
+            <input id="jobLocationIn" type="text" placeholder="Kolkata / Remote" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+          </div>
+          <div>
+            <label for="jobRemoteIn" class="block text-xs font-medium text-slate-700 mb-1">Work Mode</label>
+            <select id="jobRemoteIn" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5 bg-white">
+              <option value="remote">Remote</option>
+              <option value="hybrid">Hybrid</option>
+              <option value="onsite">Onsite</option>
+            </select>
+          </div>
+          <div>
+            <label for="jobUrlIn" class="block text-xs font-medium text-slate-700 mb-1">Application URL (optional)</label>
+            <input id="jobUrlIn" type="url" placeholder="https://..." class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+          </div>
+          <div>
+            <label for="jobEmailIn" class="block text-xs font-medium text-slate-700 mb-1">Recruiter Email (optional)</label>
+            <input id="jobEmailIn" type="email" placeholder="careers@company.com" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+          </div>
+          <div>
+            <label for="jobReqSkillsIn" class="block text-xs font-medium text-slate-700 mb-1">Required Skills (comma-separated)</label>
+            <input id="jobReqSkillsIn" type="text" placeholder="Quality Assurance, CRM, Excel" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+          </div>
+          <div>
+            <label for="jobExpIn" class="block text-xs font-medium text-slate-700 mb-1">Min Years Exp</label>
+            <input id="jobExpIn" type="number" min="0" max="25" step="0.5" value="0" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-1.5" />
+          </div>
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
@@ -257,14 +284,15 @@
   </div>
 
   <!-- Modal: Cover Note -->
-  <div id="modalPacket" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-40 p-4">
+  <div id="modalPacket" class="modal-backdrop fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-40 p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-3">
       <div class="flex items-center justify-between">
         <h3 id="packetTitle" class="text-base font-bold text-slate-900">Cover Note</h3>
         <button type="button" class="close-modal text-slate-400 hover:text-slate-600" data-modal="modalPacket"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <pre id="packetBody" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs whitespace-pre-wrap font-sans text-slate-800 max-h-72 overflow-y-auto"></pre>
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
+        <a id="btnMailtoPacket" href="#" class="px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white">Open Email App</a>
         <button id="btnCopyNote" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white">Copy Note</button>
         <button type="button" class="close-modal px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700" data-modal="modalPacket">Close</button>
       </div>
@@ -287,83 +315,39 @@
       "FCR Audits", "First Contact Resolution", "Ombudsman", "Floor Support",
       "Customer Advocacy", "Escalation Handling", "Knowledge Management", "Process Adherence",
       "Operational Reporting", "Problem Solving", "Generative AI", "ChatGPT", "Gemini",
-      "Prompt Writing", "Microsoft Excel", "Excel", "CRM", "POS", "Canva", "Sales"
+      "Prompt Writing", "Microsoft Excel", "Excel", "CRM", "POS", "Canva", "Sales",
+      "Operations", "Technical Support", "Back Office", "Content Moderation", "SLA"
     ];
 
-    const DEFAULT_JOBS = [
-      {
-        job_id: "job_cx_1",
-        title: "Quality Assurance & Customer Experience Analyst",
-        company: "Atlassian",
-        location: "Remote",
-        remote_type: "remote",
-        url: "https://www.atlassian.com/company/careers",
-        required_skills: ["Quality Assurance", "Customer Experience", "CRM", "Problem Solving"],
-        preferred_skills: ["Microsoft Excel", "Knowledge Management", "Process Adherence"],
-        min_years_experience: 2
-      },
-      {
-        job_id: "job_cx_2",
-        title: "AI Operations & Knowledge Management Specialist",
-        company: "Freshworks",
-        location: "Bengaluru / Remote",
-        remote_type: "remote",
-        url: "https://www.freshworks.com/company/careers/",
-        required_skills: ["Generative AI", "Knowledge Management", "Operational Reporting", "Process Adherence"],
-        preferred_skills: ["ChatGPT", "Gemini", "LLM", "Microsoft Excel"],
-        min_years_experience: 2
-      },
-      {
-        job_id: "job_cx_3",
-        title: "Customer Advocacy & Escalation Lead",
-        company: "Wise",
-        location: "Remote",
-        remote_type: "remote",
-        url: "https://wise.jobs/",
-        required_skills: ["Customer Advocacy", "Escalation Handling", "Quality Auditing", "FCR Audits"],
-        preferred_skills: ["Ombudsman", "Floor Support", "CRM"],
-        min_years_experience: 2
-      },
-      {
-        job_id: "job_swe_1",
-        title: "Senior Backend Engineer (Python)",
-        company: "Stripe",
-        location: "Remote",
-        remote_type: "remote",
-        url: "https://stripe.com/jobs",
-        required_skills: ["Python", "FastAPI", "PostgreSQL", "Docker"],
-        preferred_skills: ["AWS", "Pytest", "REST API"],
-        min_years_experience: 4
-      },
-      {
-        job_id: "job_swe_2",
-        title: "Frontend Engineer (React / TypeScript)",
-        company: "Vercel",
-        location: "Remote / Hybrid",
-        remote_type: "hybrid",
-        url: "https://vercel.com/careers",
-        required_skills: ["JavaScript", "TypeScript", "React", "CSS"],
-        preferred_skills: ["Tailwind CSS", "Next.js"],
-        min_years_experience: 2
-      },
-      {
-        job_id: "job_swe_3",
-        title: "Full Stack Engineer (Python + React)",
-        company: "Linear",
-        location: "Remote",
-        remote_type: "remote",
-        url: "https://linear.app/careers",
-        required_skills: ["TypeScript", "React", "Python", "SQL"],
-        preferred_skills: ["PostgreSQL", "Docker"],
-        min_years_experience: 3
+    const STORAGE_KEY = "applyguard_real_v3";
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function safeHttpUrl(url) {
+      const trimmed = String(url || "").trim();
+      if (!trimmed) return "";
+      try {
+        const parsed = new URL(trimmed);
+        return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.href : "";
+      } catch (e) {
+        return "";
       }
-    ];
+    }
 
-    const STORAGE_KEY = "applyguard_clean_v2";
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
 
     function createBlankUser(name = "My Profile") {
       return {
-        user_id: "u_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        user_id: "u_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         full_name: name,
         email: "",
         phone: "",
@@ -381,6 +365,8 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.users) && parsed.users.length > 0) {
+            parsed.jobs = Array.isArray(parsed.jobs) ? parsed.jobs : [];
+            parsed.applications = Array.isArray(parsed.applications) ? parsed.applications : [];
             return parsed;
           }
         }
@@ -389,7 +375,7 @@
       return {
         users: [initialUser],
         activeUserId: initialUser.user_id,
-        jobs: DEFAULT_JOBS,
+        jobs: [],
         applications: []
       };
     }
@@ -398,34 +384,75 @@
     let activeCoverText = "";
 
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast("Browser storage is full; export a backup in Resume & Info.", "error");
+      }
     }
 
     function getActiveUser() {
       return state.users.find(u => u.user_id === state.activeUserId) || state.users[0];
     }
 
-    function escapeRegExp(str) {
-      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const MONTH_MAP = {
+      jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2,
+      apr: 3, april: 3, may: 4, jun: 5, june: 5, jul: 6, july: 6,
+      aug: 7, august: 7, sep: 8, sept: 8, september: 8,
+      oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11
+    };
+
+    function extractSkillsFromText(text) {
+      if (!text) return [];
+      return SKILL_CATALOG.filter(skill => {
+        const re = new RegExp(`(?<![A-Za-z0-9+#])${escapeRegExp(skill)}(?![A-Za-z0-9+#])`, "i");
+        return re.test(text);
+      });
     }
 
-    const MONTH_MAP = {
-      jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3,
-      apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7,
-      aug: 8, august: 8, sep: 9, sept: 9, september: 9,
-      oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12
-    };
+    function computeMergedExperienceYears(workText) {
+      const now = new Date();
+      const nowIdx = now.getFullYear() * 12 + now.getMonth();
+      const rangeRe = /(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+)?(20\d{2})\s*[-–—to]+\s*(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+)?(20\d{2}|present|current)/gi;
+      const intervals = [];
+      for (const r of workText.matchAll(rangeRe)) {
+        const sy = parseInt(r[2], 10);
+        const sm = r[1] ? (MONTH_MAP[r[1].toLowerCase()] ?? 0) : 0;
+        let endIdx;
+        if (/present|current/i.test(r[4])) {
+          endIdx = nowIdx;
+        } else {
+          const ey = parseInt(r[4], 10);
+          const em = r[3] ? (MONTH_MAP[r[3].toLowerCase()] ?? 11) : 11;
+          endIdx = Math.min(nowIdx, ey * 12 + em);
+        }
+        const startIdx = sy * 12 + sm;
+        if (startIdx <= nowIdx && endIdx >= startIdx) {
+          intervals.push([startIdx, endIdx]);
+        }
+      }
+      if (!intervals.length) return 0;
+      intervals.sort((a, b) => a[0] - b[0]);
+      const merged = [intervals[0]];
+      for (let i = 1; i < intervals.length; i++) {
+        const prev = merged[merged.length - 1];
+        const curr = intervals[i];
+        if (curr[0] <= prev[1] + 1) {
+          prev[1] = Math.max(prev[1], curr[1]);
+        } else {
+          merged.push(curr);
+        }
+      }
+      const totalMonths = merged.reduce((sum, [s, e]) => sum + (e - s + 1), 0);
+      return Math.round(Math.min(totalMonths / 12, 40) * 10) / 10;
+    }
 
     function parseResumeText(text) {
       if (!text || !text.trim()) {
         return { skills: [], years_experience: 0, parsed_email: "", parsed_phone: "", parsed_name: "" };
       }
-      const skills = [];
-      for (const skill of SKILL_CATALOG) {
-        const re = new RegExp(`(?<![A-Za-z0-9+#])${escapeRegExp(skill)}(?![A-Za-z0-9+#])`, "i");
-        if (re.test(text)) skills.push(skill);
-      }
-      const expMatches = [...text.matchAll(/(\d+(?:\.\d+)?)\+?\s*(?:years|yrs)\s*(?:of)?\s*(?:experience|exp)?/gi)];
+      const skills = extractSkillsFromText(text);
+      const expMatches = [...text.matchAll(/(\d+(?:\.\d+)?)\+?\s*(?:years|yrs)\s*(?:of)?\s*(?:experience|exp)/gi)];
       let years = 0;
       if (expMatches.length > 0) {
         years = Math.max(...expMatches.map(m => parseFloat(m[1])));
@@ -434,101 +461,98 @@
         let inEdu = false;
         for (const line of text.split(/\r?\n/)) {
           if (/^\s*(education|academic|qualifications)\b/i.test(line)) inEdu = true;
-          else if (/^\s*(experience|work|employment|skills|technical|languages)\b/i.test(line)) inEdu = false;
+          else if (/^\s*(experience|work|employment|skills|technical|languages|certifications)\b/i.test(line)) inEdu = false;
           if (!inEdu) workLines.push(line);
         }
-        const workText = workLines.join("\n");
-        const rangeRe = /(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+)?(20\d{2})\s*[-–—to]+\s*(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+)?(20\d{2}|present|current)/gi;
-        let totalMonths = 0;
-        for (const r of workText.matchAll(rangeRe)) {
-          const sy = parseInt(r[2], 10);
-          const sm = r[1] ? (MONTH_MAP[r[1].toLowerCase()] || 1) : 1;
-          let ey, em;
-          if (/present|current/i.test(r[4])) { ey = 2026; em = 12; }
-          else { ey = parseInt(r[4], 10); em = r[3] ? (MONTH_MAP[r[3].toLowerCase()] || 12) : 12; }
-          const m = (ey - sy) * 12 + (em - sm) + 1;
-          if (m > 0) totalMonths += m;
-        }
-        years = Math.round(Math.min(totalMonths / 12, 40) * 10) / 10;
+        years = computeMergedExperienceYears(workLines.join("\n"));
       }
       const emailM = text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
       const phoneM = text.match(/(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?)?\d{3}[\s.-]?\d{4}/);
-      const firstLine = (text.split(/\r?\n/).map(l => l.trim()).find(Boolean) || "").slice(0, 50);
+      const cleanName = text
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .find(l => l.length >= 2 && l.length <= 50 && !l.includes("@") && !/^\+?\d[\d\s().-]+$/.test(l) && !/^(resume|curriculum vitae|cv)$/i.test(l)) || "";
       return {
         skills,
         years_experience: years,
         parsed_email: emailM ? emailM[0] : "",
         parsed_phone: phoneM ? phoneM[0].trim() : "",
-        parsed_name: firstLine
+        parsed_name: cleanName
       };
     }
 
     function scoreJobMatch(user, parsed, job) {
       if (!user.resume_text || user.resume_text.trim().length < 20) {
-        return { overall_score: 0, matchedReq: [], missingReq: job.required_skills, qualifies: false, reasons: ["Upload your resume to score"] };
+        return { overall_score: 0, matchedReq: [], missingReq: job.required_skills, qualifies: false, reasons: ["Upload or paste your resume first"] };
       }
       const rawLower = user.resume_text.toLowerCase();
       const skillSet = new Set(parsed.skills.map(s => s.toLowerCase()));
       const hasSkill = (s) => {
         const sl = s.trim().toLowerCase();
+        if (!sl) return false;
         if (skillSet.has(sl)) return true;
         const re = new RegExp(`(?<![A-Za-z0-9+#])${escapeRegExp(sl)}(?![A-Za-z0-9+#])`, "i");
         return re.test(rawLower);
       };
 
-      const matchedReq = job.required_skills.filter(hasSkill);
-      const missingReq = job.required_skills.filter(s => !hasSkill(s));
-      const reqRatio = job.required_skills.length ? matchedReq.length / job.required_skills.length : 1;
-      const reqScore = Math.round(reqRatio * 1000) / 10;
+      const reqList = Array.isArray(job.required_skills) ? job.required_skills : [];
+      const matchedReq = reqList.filter(hasSkill);
+      const missingReq = reqList.filter(s => !hasSkill(s));
+      const reqScore = reqList.length ? (matchedReq.length / reqList.length) * 100 : 100;
 
-      const matchedPref = (job.preferred_skills || []).filter(hasSkill);
-      const prefRatio = (job.preferred_skills || []).length ? matchedPref.length / job.preferred_skills.length : 1;
-      const prefScore = Math.round(prefRatio * 1000) / 10;
+      const prefList = Array.isArray(job.preferred_skills) ? job.preferred_skills : [];
+      const matchedPref = prefList.filter(hasSkill);
+      const prefScore = prefList.length ? (matchedPref.length / prefList.length) * 100 : 100;
 
       let expScore = 100;
       if (job.min_years_experience > 0 && parsed.years_experience < job.min_years_experience) {
-        expScore = Math.round(Math.max(0, Math.min(100, (parsed.years_experience / job.min_years_experience) * 100)) * 10) / 10;
+        expScore = Math.max(0, Math.min(100, (parsed.years_experience / job.min_years_experience) * 100));
       }
 
-      const stop = new Set(["senior", "junior", "staff", "lead", "ii", "iii", "i"]);
+      const stop = new Set(["senior", "junior", "staff", "lead", "ii", "iii", "i", "and", "the", "for"]);
       const titleTokens = (job.title.toLowerCase().match(/[a-z0-9+#.]{2,}/g) || []).filter(t => !stop.has(t));
-      const resumeTokens = new Set(user.resume_text.slice(0, 1200).toLowerCase().match(/[a-z0-9+#.]{2,}/g) || []);
-      let titleScore = 100;
-      if (titleTokens.length > 0) {
-        const overlap = titleTokens.filter(t => resumeTokens.has(t)).length / titleTokens.length;
-        titleScore = Math.round(Math.min(100, overlap * 100) * 10) / 10;
-      }
+      const resumeTokens = new Set(user.resume_text.slice(0, 1600).toLowerCase().match(/[a-z0-9+#.]{2,}/g) || []);
+      const titleScore = titleTokens.length
+        ? Math.min(100, (titleTokens.filter(t => resumeTokens.has(t)).length / titleTokens.length) * 100)
+        : 100;
 
       let locScore = 50;
       if (user.remote_preference === "any" || job.remote_type === user.remote_preference) locScore = 100;
       else if (job.remote_type === "remote") locScore = 90;
       else if (user.location && job.location.toLowerCase().includes(user.location.toLowerCase())) locScore = 100;
 
-      const overall = Math.round((0.45 * reqScore + 0.15 * prefScore + 0.20 * expScore + 0.10 * titleScore + 0.10 * locScore) * 10) / 10;
-      const reasons = [];
+      const overall = Math.round((0.50 * reqScore + 0.15 * prefScore + 0.20 * expScore + 0.10 * titleScore + 0.05 * locScore) * 10) / 10;
       const minThreshold = user.min_match_score || 70;
-      if (overall < minThreshold) reasons.push(`Score ${overall}% below ${minThreshold}% threshold`);
-      if (job.required_skills.length && reqRatio < 0.5) reasons.push(`Missing: ${missingReq.join(", ")}`);
+      const reasons = [];
+      if (overall < minThreshold) reasons.push(`Score ${overall}% below ${minThreshold}% target`);
+      if (reqList.length && matchedReq.length / reqList.length < 0.5) reasons.push(`Missing: ${missingReq.join(", ")}`);
 
       return { overall_score: overall, matchedReq, missingReq, qualifies: reasons.length === 0, reasons };
     }
 
     function buildCoverNote(user, parsed, job, match) {
-      const topSkills = (match.matchedReq.length ? match.matchedReq : parsed.skills).slice(0, 5).join(", ") || "relevant experience";
+      const topSkills = (match.matchedReq.length ? match.matchedReq : parsed.skills).slice(0, 5).join(", ") || "relevant background";
       const expStr = parsed.years_experience > 0 ? `${parsed.years_experience} years of experience` : "relevant hands-on experience";
-      const senderName = user.full_name && user.full_name !== "My Profile" ? user.full_name : (parsed.parsed_name || "Applicant");
+      const senderName = (user.full_name && user.full_name !== "My Profile") ? user.full_name : (parsed.parsed_name || "Applicant");
       const contactLine = [user.email || parsed.parsed_email, user.phone || parsed.parsed_phone].filter(Boolean).join(" | ");
-      return `Dear ${job.company} Hiring Team,\n\nI am applying for the ${job.title} position. With ${expStr} and proven skills in ${topSkills}, my background aligns closely with your requirements (${match.overall_score}% match).\n\nPlease find my resume (${user.resume_filename || "attached"}) for your review.\n\nBest regards,\n${senderName}${contactLine ? "\n" + contactLine : ""}`;
+      return `Dear ${job.company} Hiring Team,\n\nI am applying for the ${job.title} role. With ${expStr} and verified background in ${topSkills}, my profile aligns closely with your listed requirements (${match.overall_score}% match).\n\nPlease find my resume (${user.resume_filename || "attached"}) for your consideration.\n\nBest regards,\n${senderName}${contactLine ? "\n" + contactLine : ""}`;
+    }
+
+    function buildMailtoHref(rec) {
+      const to = rec.apply_email ? encodeURIComponent(rec.apply_email) : "";
+      const subject = encodeURIComponent(`Application: ${rec.job_title} — ${rec.company}`);
+      const body = encodeURIComponent(rec.cover_note || "");
+      return `mailto:${to}?subject=${subject}&body=${body}`;
     }
 
     function showToast(msg, type = "info") {
       const container = document.getElementById("toastContainer");
       const el = document.createElement("div");
       const cls = type === "error" ? "bg-rose-600 text-white" : type === "success" ? "bg-emerald-600 text-white" : "bg-slate-800 text-white";
-      el.className = `${cls} text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg`;
+      el.className = `${cls} text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto`;
       el.textContent = msg;
       container.appendChild(el);
-      setTimeout(() => el.remove(), 3400);
+      setTimeout(() => el.remove(), 3500);
     }
 
     function prepareJob(jobId) {
@@ -541,27 +565,49 @@
       }
       const already = state.applications.some(a => a.user_id === user.user_id && a.job_id === job.job_id);
       if (already) {
-        showToast(`Already prepared for ${job.title}`, "error");
+        showToast(`Already in Prepared tab for ${job.title}`, "error");
         return null;
       }
       const parsed = parseResumeText(user.resume_text);
       const match = scoreJobMatch(user, parsed, job);
-      const note = buildCoverNote(user, parsed, job, match);
+      const warnings = [];
+      if (!(user.email || parsed.parsed_email)) warnings.push("Add your email in Resume & Info");
+      if (!(user.phone || parsed.parsed_phone)) warnings.push("Add your phone number in Resume & Info");
+      if (match.missingReq.length) warnings.push(`Missing skills: ${match.missingReq.join(", ")}`);
+
       const rec = {
-        app_id: "app_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        app_id: "app_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         user_id: user.user_id,
         job_id: job.job_id,
         job_title: job.title,
         company: job.company,
-        url: job.url,
+        url: safeHttpUrl(job.url),
+        apply_email: job.apply_email || "",
         match_score: match.overall_score,
-        cover_note: note,
-        ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        cover_note: buildCoverNote(user, parsed, job, match),
+        warnings,
+        status: "prepared", // prepared | sent | verified
+        receipt_ref: "",
+        updated_at: new Date().toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
       };
       state.applications.unshift(rec);
       saveState();
       renderAll();
       return rec;
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.classList.add("hidden");
+      m.classList.remove("flex");
     }
 
     function renderAll() {
@@ -570,18 +616,24 @@
       const parsed = parseResumeText(user.resume_text || "");
 
       const sel = document.getElementById("userSelect");
-      sel.innerHTML = state.users.map(u => `<option value="${u.user_id}" ${u.user_id === user.user_id ? "selected" : ""}>${u.full_name || "My Profile"}</option>`).join("");
+      sel.innerHTML = state.users
+        .map(u => `<option value="${escapeHtml(u.user_id)}" ${u.user_id === user.user_id ? "selected" : ""}>${escapeHtml(u.full_name || "My Profile")}</option>`)
+        .join("");
 
+      document.getElementById("btnDeleteProfile").classList.toggle("hidden", state.users.length <= 1);
       document.getElementById("profileBadgeName").textContent = user.full_name || "My Profile";
+
       const pill = document.getElementById("profileStatusPill");
       if (hasResume) {
         pill.textContent = `${parsed.years_experience} yrs exp`;
         pill.className = "px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
-        document.getElementById("profileSummaryLine").textContent = `${user.resume_filename || "Resume loaded"} • ${parsed.skills.length} skills detected${user.email ? " • " + user.email : ""}`;
+        const parts = [user.resume_filename || "Resume loaded", `${parsed.skills.length} skills`];
+        if (user.email) parts.push(user.email);
+        document.getElementById("profileSummaryLine").textContent = parts.join(" • ");
       } else {
-        pill.textContent = "No Resume Yet";
+        pill.textContent = "No Resume";
         pill.className = "px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-50 text-amber-700 border border-amber-200";
-        document.getElementById("profileSummaryLine").textContent = "Upload your PDF, DOCX, or TXT resume to auto-extract skills and score matching jobs.";
+        document.getElementById("profileSummaryLine").textContent = "Data stays in this browser only. Upload your resume and paste real job descriptions to score and track them.";
       }
 
       document.getElementById("profName").value = user.full_name === "My Profile" ? "" : (user.full_name || "");
@@ -594,72 +646,111 @@
 
       const chips = document.getElementById("parsedSkillsChips");
       chips.innerHTML = parsed.skills.length
-        ? parsed.skills.map(s => `<span class="px-2 py-0.5 text-xs font-medium rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">${s}</span>`).join("")
-        : `<span class="text-xs text-slate-400">Upload or paste a resume to see extracted skills.</span>`;
+        ? parsed.skills.map(s => `<span class="px-2 py-0.5 text-xs font-medium rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtml(s)}</span>`).join("")
+        : `<span class="text-xs text-slate-400">Upload or paste a resume to see detected skills.</span>`;
       document.getElementById("parsedMeta").textContent = hasResume ? `Detected experience: ${parsed.years_experience} years` : "";
 
-      const scored = state.jobs.map(j => ({ job: j, match: scoreJobMatch(user, parsed, j) }))
+      const scored = state.jobs
+        .map(j => ({ job: j, match: scoreJobMatch(user, parsed, j) }))
         .sort((a, b) => b.match.overall_score - a.match.overall_score);
 
       const userApps = state.applications.filter(a => a.user_id === user.user_id);
       document.getElementById("kpiSkills").textContent = parsed.skills.length;
       document.getElementById("kpiQualified").textContent = scored.filter(x => x.match.qualifies).length;
-      document.getElementById("kpiApplied").textContent = userApps.length;
+      document.getElementById("kpiSent").textContent = userApps.filter(a => a.status === "sent").length;
+      document.getElementById("kpiVerified").textContent = userApps.filter(a => a.status === "verified").length;
+      document.getElementById("tabJobsCount").textContent = state.jobs.length;
       document.getElementById("tabAppliedCount").textContent = userApps.length;
 
       const jobsList = document.getElementById("jobsList");
-      jobsList.innerHTML = scored.map(({ job, match }) => {
-        const isPrepared = userApps.some(a => a.job_id === job.job_id);
-        const badgeCls = !hasResume
-          ? "bg-slate-100 text-slate-600 border-slate-200"
-          : match.qualifies
-            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-            : "bg-amber-50 text-amber-700 border-amber-200";
-        return `
-          <div class="border border-slate-200 rounded-xl p-4 bg-white flex flex-col justify-between gap-3">
-            <div class="space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <h3 class="text-sm font-bold text-slate-900">${job.title}</h3>
-                  <p class="text-xs text-slate-500">${job.company} • ${job.location}</p>
-                </div>
-                <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${badgeCls} shrink-0">${hasResume ? match.overall_score + "% Match" : "Pending CV"}</span>
-              </div>
-              <div class="flex flex-wrap gap-1.5">
-                ${match.matchedReq.map(s => `<span class="px-2 py-0.5 text-[11px] font-medium rounded bg-emerald-50 text-emerald-700 border border-emerald-200">&#10003; ${s}</span>`).join("")}
-                ${match.missingReq.map(s => `<span class="px-2 py-0.5 text-[11px] font-medium rounded bg-slate-100 text-slate-600 border border-slate-200">${s}</span>`).join("")}
-              </div>
-            </div>
-            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-              <a href="${job.url}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-indigo-600 hover:underline">Open Job Site</a>
-              <button type="button" data-prep-job="${job.job_id}" class="prep-btn text-xs font-semibold px-3 py-1.5 rounded-lg ${isPrepared ? "bg-slate-100 text-slate-500" : "bg-indigo-600 hover:bg-indigo-700 text-white"}">
-                ${isPrepared ? "Prepared" : "Prepare Application"}
-              </button>
-            </div>
+      if (!scored.length) {
+        jobsList.innerHTML = `
+          <div class="md:col-span-2 border-2 border-dashed border-slate-200 rounded-2xl p-6 text-center space-y-2.5 bg-slate-50/70">
+            <p class="text-sm font-semibold text-slate-800">No job postings added yet</p>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">Instead of fake demo listings, paste any real job description from LinkedIn, Naukri, Indeed, or a company page to score your fit and build a ready-to-send cover note.</p>
+            <button type="button" id="btnEmptyAddJob" class="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white">Paste Your First Job</button>
           </div>
         `;
-      }).join("");
+      } else {
+        jobsList.innerHTML = scored.map(({ job, match }) => {
+          const isPrepared = userApps.some(a => a.job_id === job.job_id);
+          const validUrl = safeHttpUrl(job.url);
+          const badgeCls = !hasResume
+            ? "bg-slate-100 text-slate-600 border-slate-200"
+            : match.qualifies
+              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+              : "bg-amber-50 text-amber-700 border-amber-200";
+          return `
+            <div class="border border-slate-200 rounded-xl p-4 bg-white flex flex-col justify-between gap-3">
+              <div class="space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-slate-900 break-words">${escapeHtml(job.title)}</h3>
+                    <p class="text-xs text-slate-500 break-words">${escapeHtml(job.company)} • ${escapeHtml(job.location)} (${escapeHtml(job.remote_type)})</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${badgeCls} shrink-0">${hasResume ? match.overall_score + "% Match" : "Upload CV"}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${match.matchedReq.map(s => `<span class="px-2 py-0.5 text-[11px] font-medium rounded bg-emerald-50 text-emerald-700 border border-emerald-200">&#10003; ${escapeHtml(s)}</span>`).join("")}
+                  ${match.missingReq.map(s => `<span class="px-2 py-0.5 text-[11px] font-medium rounded bg-slate-100 text-slate-600 border border-slate-200">${escapeHtml(s)}</span>`).join("")}
+                </div>
+                ${hasResume && match.reasons.length ? `<div class="text-[11px] text-amber-700">${escapeHtml(match.reasons.join(" • "))}</div>` : ""}
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <div class="flex items-center gap-3">
+                  ${validUrl ? `<a href="${escapeHtml(validUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-indigo-600 hover:underline">Open Posting</a>` : ""}
+                  <button type="button" data-del-job="${escapeHtml(job.job_id)}" class="del-job-btn text-xs text-slate-400 hover:text-rose-600">Remove</button>
+                </div>
+                <button type="button" data-prep-job="${escapeHtml(job.job_id)}" class="prep-btn text-xs font-semibold px-3 py-1.5 rounded-lg ${isPrepared ? "bg-slate-100 text-slate-500" : "bg-indigo-600 hover:bg-indigo-700 text-white"}">
+                  ${isPrepared ? "In Prepared Tab" : "Prepare Packet"}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
 
       const appList = document.getElementById("applicationsList");
       appList.innerHTML = userApps.length
-        ? userApps.map(a => `
-            <div class="border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div class="text-sm font-bold text-slate-900">${a.job_title}</div>
-                <div class="text-xs text-slate-500">${a.company} • ${a.match_score}% Match • ${a.ts}</div>
+        ? userApps.map(a => {
+            const statusMeta = a.status === "verified"
+              ? { label: "Verified Receipt", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" }
+              : a.status === "sent"
+                ? { label: "Sent — Awaiting Receipt", cls: "bg-sky-50 text-sky-700 border-sky-200" }
+                : { label: "Prepared (Not Sent)", cls: "bg-amber-50 text-amber-700 border-amber-200" };
+            const validUrl = safeHttpUrl(a.url);
+            return `
+              <div class="border border-slate-200 rounded-xl p-4 space-y-3 bg-white">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div class="text-sm font-bold text-slate-900">${escapeHtml(a.job_title)}</div>
+                    <div class="text-xs text-slate-500">${escapeHtml(a.company)} • ${escapeHtml(a.match_score)}% Match • Updated ${escapeHtml(a.updated_at)}</div>
+                  </div>
+                  <span class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full border ${statusMeta.cls}">${statusMeta.label}</span>
+                </div>
+
+                ${a.warnings && a.warnings.length ? `<div class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">Check before sending: ${escapeHtml(a.warnings.join(" • "))}</div>` : ""}
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" data-view-packet="${escapeHtml(a.app_id)}" class="view-packet-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Cover Note</button>
+                  <a href="${escapeHtml(buildMailtoHref(a))}" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Email App</a>
+                  ${validUrl ? `<a href="${escapeHtml(validUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Open Posting</a>` : ""}
+                  ${a.status === "prepared" ? `<button type="button" data-mark-sent="${escapeHtml(a.app_id)}" class="mark-sent-btn text-xs font-semibold px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 text-sky-700 hover:bg-sky-100">Mark Sent</button>` : ""}
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-100">
+                  <input type="text" data-receipt-input="${escapeHtml(a.app_id)}" value="${escapeHtml(a.receipt_ref || "")}" placeholder="Paste confirmation email ID / reference to mark Verified" class="flex-1 text-xs border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                  <button type="button" data-save-receipt="${escapeHtml(a.app_id)}" class="save-receipt-btn text-xs font-semibold px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 shrink-0">Verify Receipt</button>
+                </div>
               </div>
-              <div class="flex items-center gap-2">
-                <a href="${a.url}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Apply on Site</a>
-                <button type="button" data-view-packet="${a.app_id}" class="view-packet-btn text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Cover Note</button>
-              </div>
-            </div>
-          `).join("")
-        : `<div class="text-center py-8 text-xs text-slate-400">No applications prepared yet. Upload your resume and tap "Prepare All Matches" or "Prepare Application".</div>`;
+            `;
+          }).join("")
+        : `<div class="text-center py-8 text-xs text-slate-400">No applications prepared yet. Add a job in the Jobs tab and tap Prepare Packet.</div>`;
 
       if (window.lucide) lucide.createIcons();
     }
 
-    // Tabs
+    // Tab switching
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => { b.classList.remove("tab-active"); b.classList.add("text-slate-600"); });
@@ -677,22 +768,24 @@
       renderAll();
     });
 
-    document.getElementById("btnNewUser").addEventListener("click", () => {
-      document.getElementById("modalNewUser").classList.remove("hidden");
-      document.getElementById("modalNewUser").classList.add("flex");
-    });
-
-    document.getElementById("btnAddJob").addEventListener("click", () => {
-      document.getElementById("modalAddJob").classList.remove("hidden");
-      document.getElementById("modalAddJob").classList.add("flex");
-    });
+    document.getElementById("btnNewUser").addEventListener("click", () => openModal("modalNewUser"));
+    document.getElementById("btnAddJob").addEventListener("click", () => openModal("modalAddJob"));
+    document.getElementById("btnTopAddJob").addEventListener("click", () => openModal("modalAddJob"));
 
     document.querySelectorAll(".close-modal").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const m = document.getElementById(btn.getAttribute("data-modal"));
-        m.classList.add("hidden");
-        m.classList.remove("flex");
+      btn.addEventListener("click", () => closeModal(btn.getAttribute("data-modal")));
+    });
+
+    document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+      backdrop.addEventListener("click", e => {
+        if (e.target === backdrop) closeModal(backdrop.id);
       });
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        document.querySelectorAll(".modal-backdrop").forEach(m => closeModal(m.id));
+      }
     });
 
     document.getElementById("btnCreateUserConfirm").addEventListener("click", () => {
@@ -705,43 +798,78 @@
       u.phone = phone;
       state.users.push(u);
       state.activeUserId = u.user_id;
+      document.getElementById("newFullName").value = "";
+      document.getElementById("newEmail").value = "";
+      document.getElementById("newPhone").value = "";
       saveState();
       renderAll();
-      document.getElementById("modalNewUser").classList.add("hidden");
-      document.getElementById("modalNewUser").classList.remove("flex");
+      closeModal("modalNewUser");
       showToast(`Created profile: ${name}`, "success");
+    });
+
+    document.getElementById("btnDeleteProfile").addEventListener("click", () => {
+      if (state.users.length <= 1) return;
+      const cur = getActiveUser();
+      state.users = state.users.filter(u => u.user_id !== cur.user_id);
+      state.applications = state.applications.filter(a => a.user_id !== cur.user_id);
+      state.activeUserId = state.users[0].user_id;
+      saveState();
+      renderAll();
+      showToast("Profile removed");
     });
 
     document.getElementById("btnExtractJdSkills").addEventListener("click", () => {
       const jdText = document.getElementById("jobDescPasteIn").value;
-      const found = SKILL_CATALOG.filter(s => new RegExp(`(?<![A-Za-z0-9+#])${escapeRegExp(s)}(?![A-Za-z0-9+#])`, "i").test(jdText));
-      if (found.length) {
-        document.getElementById("jobReqSkillsIn").value = found.slice(0, 6).join(", ");
-        showToast(`Extracted ${found.slice(0, 6).length} skills from JD`, "success");
-      } else {
-        showToast("Type skills manually separated by commas", "info");
-      }
+      if (!jdText.trim()) { showToast("Paste a job description first", "error"); return; }
+      const skills = extractSkillsFromText(jdText);
+      if (skills.length) document.getElementById("jobReqSkillsIn").value = skills.slice(0, 8).join(", ");
+      const emailM = jdText.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+      if (emailM && !document.getElementById("jobEmailIn").value) document.getElementById("jobEmailIn").value = emailM[0];
+      const urlM = jdText.match(/https?:\/\/[^\s<>")]+/i);
+      if (urlM && !document.getElementById("jobUrlIn").value) document.getElementById("jobUrlIn").value = urlM[0];
+      const expM = jdText.match(/(\d+(?:\.\d+)?)\s*(?:[-–to]+\s*\d+(?:\.\d+)?)?\+?\s*(?:years|yrs)/i);
+      if (expM) document.getElementById("jobExpIn").value = expM[1];
+      if (/\bhybrid\b/i.test(jdText)) document.getElementById("jobRemoteIn").value = "hybrid";
+      else if (/\bonsite|on-site|work from office|wfo\b/i.test(jdText)) document.getElementById("jobRemoteIn").value = "onsite";
+      else if (/\bremote|work from home|wfh\b/i.test(jdText)) document.getElementById("jobRemoteIn").value = "remote";
+      showToast(`Detected ${skills.length} skill(s) from description`, "success");
     });
 
     document.getElementById("btnAddJobConfirm").addEventListener("click", () => {
       const title = document.getElementById("jobTitleIn").value.trim();
       const company = document.getElementById("jobCompanyIn").value.trim();
-      const location = document.getElementById("jobLocationIn").value.trim() || "Remote";
+      const location = document.getElementById("jobLocationIn").value.trim() || "Not specified";
       const remote_type = document.getElementById("jobRemoteIn").value;
-      const url = document.getElementById("jobUrlIn").value.trim() || "https://www.google.com/search?q=" + encodeURIComponent(title + " " + company + " jobs");
-      const reqSkills = document.getElementById("jobReqSkillsIn").value.split(",").map(s => s.trim()).filter(Boolean);
-      const minExp = parseFloat(document.getElementById("jobExpIn").value) || 0;
-      if (!title || !company) { showToast("Title and company are required", "error"); return; }
+      const rawUrl = document.getElementById("jobUrlIn").value.trim();
+      const validUrl = safeHttpUrl(rawUrl);
+      if (rawUrl && !validUrl) {
+        showToast("URL must start with https:// or http://", "error");
+        return;
+      }
+      const apply_email = document.getElementById("jobEmailIn").value.trim();
+      const jdText = document.getElementById("jobDescPasteIn").value.trim();
+      let reqSkills = document.getElementById("jobReqSkillsIn").value.split(",").map(s => s.trim()).filter(Boolean);
+      if (!reqSkills.length && jdText) reqSkills = extractSkillsFromText(jdText).slice(0, 8);
+      const minExp = Math.max(0, parseFloat(document.getElementById("jobExpIn").value) || 0);
+      if (!title || !company) { showToast("Job title and company are required", "error"); return; }
+
       state.jobs.unshift({
-        job_id: "job_" + Date.now(),
-        title, company, location, remote_type, url,
-        required_skills: reqSkills, preferred_skills: [], min_years_experience: minExp
+        job_id: "job_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        title, company, location, remote_type,
+        url: validUrl,
+        apply_email,
+        required_skills: reqSkills,
+        preferred_skills: [],
+        min_years_experience: minExp
       });
+      ["jobDescPasteIn", "jobTitleIn", "jobCompanyIn", "jobLocationIn", "jobUrlIn", "jobEmailIn", "jobReqSkillsIn"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      document.getElementById("jobExpIn").value = "0";
       saveState();
       renderAll();
-      document.getElementById("modalAddJob").classList.add("hidden");
-      document.getElementById("modalAddJob").classList.remove("flex");
-      showToast(`Added ${title}`, "success");
+      closeModal("modalAddJob");
+      showToast(`Saved ${title} @ ${company}`, "success");
     });
 
     document.getElementById("btnQuickUpload").addEventListener("click", () => {
@@ -751,7 +879,7 @@
     async function extractTextFromUploadedFile(file) {
       const name = file.name.toLowerCase();
       if (name.endsWith(".pdf")) {
-        if (!window.pdfjsLib) throw new Error("PDF reader still loading, try again in 2 seconds.");
+        if (!window.pdfjsLib) throw new Error("PDF reader unavailable offline—paste your CV text in Resume & Info.");
         window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
         const buf = await file.arrayBuffer();
         const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
@@ -764,7 +892,7 @@
         return fullText.trim();
       }
       if (name.endsWith(".docx")) {
-        if (!window.mammoth) throw new Error("DOCX reader still loading, try again in 2 seconds.");
+        if (!window.mammoth) throw new Error("DOCX reader unavailable offline—paste your CV text in Resume & Info.");
         const buf = await file.arrayBuffer();
         const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
         return (res.value || "").trim();
@@ -779,7 +907,7 @@
         showToast(`Reading ${file.name}...`);
         const text = await extractTextFromUploadedFile(file);
         if (!text || text.length < 20) {
-          showToast("Could not read text from this file. Try pasting your CV in Resume & Info.", "error");
+          showToast("No selectable text found (scanned PDF?). Paste your CV text in Resume & Info.", "error");
           return;
         }
         const user = getActiveUser();
@@ -791,7 +919,7 @@
         if (!user.phone && parsed.parsed_phone) user.phone = parsed.parsed_phone;
         saveState();
         renderAll();
-        showToast(`Loaded ${file.name}: ${parsed.skills.length} skills found!`, "success");
+        showToast(`Loaded ${file.name}: ${parsed.skills.length} skill(s) found`, "success");
       } catch (err) {
         showToast("Upload failed: " + err.message, "error");
       } finally {
@@ -810,7 +938,7 @@
       if (!user.phone && parsed.parsed_phone) user.phone = parsed.parsed_phone;
       saveState();
       renderAll();
-      showToast(`Saved! Found ${parsed.skills.length} skills`, "success");
+      showToast(`Saved! Found ${parsed.skills.length} skill(s)`, "success");
     });
 
     document.getElementById("btnSaveProfile").addEventListener("click", () => {
@@ -826,48 +954,135 @@
       showToast("Saved profile details", "success");
     });
 
+    document.getElementById("btnExportData").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "applyguard_backup.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Exported applyguard_backup.json", "success");
+    });
+
+    document.getElementById("btnImportData").addEventListener("click", () => {
+      document.getElementById("importFileInput").click();
+    });
+
+    document.getElementById("importFileInput").addEventListener("change", async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const imported = JSON.parse(await file.text());
+        if (!imported || !Array.isArray(imported.users) || !imported.users.length) {
+          throw new Error("Invalid backup file");
+        }
+        state = {
+          users: imported.users,
+          activeUserId: imported.activeUserId || imported.users[0].user_id,
+          jobs: Array.isArray(imported.jobs) ? imported.jobs : [],
+          applications: Array.isArray(imported.applications) ? imported.applications : []
+        };
+        saveState();
+        renderAll();
+        showToast("Backup restored", "success");
+      } catch (err) {
+        showToast("Import failed: " + err.message, "error");
+      } finally {
+        e.target.value = "";
+      }
+    });
+
     document.getElementById("btnAutoApplyAll").addEventListener("click", () => {
       const user = getActiveUser();
       if (!user.resume_text || user.resume_text.trim().length < 20) {
         showToast("Upload or paste your resume first", "error");
         return;
       }
+      if (!state.jobs.length) {
+        showToast("Add at least one job posting first", "error");
+        return;
+      }
       const parsed = parseResumeText(user.resume_text);
       const qualified = state.jobs.filter(j => scoreJobMatch(user, parsed, j).qualifies);
       if (!qualified.length) {
-        showToast("No jobs meet your threshold yet—try lowering Min Match % or adding a job", "error");
+        showToast("No added jobs meet your Qualifying Score % yet", "error");
         return;
       }
       let count = 0;
       for (const j of qualified) {
         if (prepareJob(j.job_id)) count++;
       }
-      showToast(`Prepared ${count} application(s) in the Prepared tab!`, "success");
+      showToast(`Prepared ${count} packet(s) in the Prepared tab`, "success");
     });
 
     document.getElementById("jobsList").addEventListener("click", e => {
+      if (e.target.closest("#btnEmptyAddJob")) {
+        openModal("modalAddJob");
+        return;
+      }
+      const delBtn = e.target.closest(".del-job-btn");
+      if (delBtn) {
+        const jid = delBtn.getAttribute("data-del-job");
+        state.jobs = state.jobs.filter(j => j.job_id !== jid);
+        saveState();
+        renderAll();
+        showToast("Removed job");
+        return;
+      }
       const btn = e.target.closest(".prep-btn");
       if (!btn) return;
       const rec = prepareJob(btn.getAttribute("data-prep-job"));
-      if (rec) showToast(`Prepared cover note for ${rec.job_title}`, "success");
+      if (rec) showToast(`Prepared packet for ${rec.job_title}`, "success");
     });
 
     document.getElementById("applicationsList").addEventListener("click", e => {
-      const btn = e.target.closest(".view-packet-btn");
-      if (!btn) return;
-      const rec = state.applications.find(a => a.app_id === btn.getAttribute("data-view-packet"));
-      if (!rec) return;
-      activeCoverText = rec.cover_note;
-      document.getElementById("packetTitle").textContent = `${rec.job_title} @ ${rec.company}`;
-      document.getElementById("packetBody").textContent = rec.cover_note;
-      document.getElementById("modalPacket").classList.remove("hidden");
-      document.getElementById("modalPacket").classList.add("flex");
+      const viewBtn = e.target.closest(".view-packet-btn");
+      if (viewBtn) {
+        const rec = state.applications.find(a => a.app_id === viewBtn.getAttribute("data-view-packet"));
+        if (!rec) return;
+        activeCoverText = rec.cover_note;
+        document.getElementById("packetTitle").textContent = `${rec.job_title} @ ${rec.company}`;
+        document.getElementById("packetBody").textContent = rec.cover_note;
+        document.getElementById("btnMailtoPacket").href = buildMailtoHref(rec);
+        openModal("modalPacket");
+        return;
+      }
+      const sentBtn = e.target.closest(".mark-sent-btn");
+      if (sentBtn) {
+        const rec = state.applications.find(a => a.app_id === sentBtn.getAttribute("data-mark-sent"));
+        if (!rec) return;
+        rec.status = "sent";
+        rec.updated_at = new Date().toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+        saveState();
+        renderAll();
+        showToast("Marked Sent — paste confirmation ID when email arrives", "success");
+        return;
+      }
+      const verBtn = e.target.closest(".save-receipt-btn");
+      if (verBtn) {
+        const id = verBtn.getAttribute("data-save-receipt");
+        const rec = state.applications.find(a => a.app_id === id);
+        const inp = document.querySelector(`[data-receipt-input="${CSS.escape(id)}"]`);
+        if (!rec || !inp) return;
+        const val = inp.value.trim();
+        if (!val) {
+          showToast("Paste a confirmation email ID or note first", "error");
+          return;
+        }
+        rec.receipt_ref = val;
+        rec.status = "verified";
+        rec.updated_at = new Date().toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+        saveState();
+        renderAll();
+        showToast("Marked Verified with receipt reference", "success");
+      }
     });
 
     document.getElementById("btnCopyNote").addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(activeCoverText);
-        showToast("Copied cover note!", "success");
+        showToast("Copied cover note", "success");
       } catch (e) {
         const ta = document.createElement("textarea");
         ta.value = activeCoverText;
@@ -875,7 +1090,7 @@
         ta.select();
         document.execCommand("copy");
         ta.remove();
-        showToast("Copied cover note!", "success");
+        showToast("Copied cover note", "success");
       }
     });
 
@@ -884,7 +1099,7 @@
       state.applications = state.applications.filter(a => a.user_id !== user.user_id);
       saveState();
       renderAll();
-      showToast("Cleared prepared applications");
+      showToast("Cleared tracker history for this profile");
     });
 
     renderAll();
